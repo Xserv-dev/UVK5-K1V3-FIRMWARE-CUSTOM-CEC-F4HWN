@@ -1,5 +1,9 @@
 # CECHWN Release Notes
 
+## v7.2.0
+
+- Changed the boot-screen attribution to `@xserv-dev`.
+
 ## v7.1.9
 
 - Added a selectable CB-style two-tone Roger beep.

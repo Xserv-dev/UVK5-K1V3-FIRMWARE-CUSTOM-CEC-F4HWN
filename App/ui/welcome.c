@@ -230,7 +230,7 @@ static void UI_DisplayCECHWNSplash(void)
     static const uint8_t copyright_icon[] = {
         0x3C, 0x42, 0x99, 0xA0, 0xA0, 0x99, 0x42, 0x3C
     };
-    const char *author = "Fastenaught-byte";
+    const char *author = "@xserv-dev";
     const char *version_text = VERSION_STRING_2;
     if (version_text[0] == 'v')
         version_text++;
