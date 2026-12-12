@@ -1,5 +1,12 @@
 # CECHWN Release Notes
 
+## v7.1.9
+
+- Added a selectable CB-style two-tone Roger beep.
+- Added an ApeX-style 16-row waterfall history to the F4HWN spectrum analyzer.
+- Disabled the animated logo screen saver in CECHWN to fit the waterfall in
+  internal flash; the Multiboot feature remains enabled.
+
 ## v7.1.8
 
 - Added PTT-controlled HF scanning in 15 kHz steps.

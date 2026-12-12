@@ -42,7 +42,7 @@
 #include <stdint.h>
 #include <string.h>
 
-static const uint8_t DrawingEndY  = 40;
+static const uint8_t DrawingEndY  = 39; // Leave rows 40-55 for the waterfall.
 static const uint8_t DrawingTopY  =  8;  // Reserve top 8px for frequency display (gFrameBuffer[0])
 
 static const uint8_t U8RssiMap[] = {

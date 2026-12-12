@@ -1739,18 +1739,9 @@ void BK4819_PrepareFSKReceive(void)
     BK4819_WriteRegister(BK4819_REG_59, 0x3068);
 }
 
-static void BK4819_PlayRogerNormal(BK4819_FilterBandwidth_t Bandwidth)
+static void BK4819_PlayRogerTonePair(BK4819_FilterBandwidth_t Bandwidth,
+                                     uint32_t tone1_Hz, uint32_t tone2_Hz)
 {
-    #if 0
-        const uint32_t tone1_Hz = 500;
-        const uint32_t tone2_Hz = 700;
-    #else
-        // motorola type
-        const uint32_t tone1_Hz = 1540;
-        const uint32_t tone2_Hz = 1310;
-    #endif
-
-
     BK4819_EnterTxMute();
     BK4819_SetAF(BK4819_AF_MUTE);
 
@@ -1780,6 +1771,16 @@ static void BK4819_PlayRogerNormal(BK4819_FilterBandwidth_t Bandwidth)
         BK4819_SetFilterBandwidth(Bandwidth, true);
 
     BK4819_WriteRegister(BK4819_REG_30, 0xC1FE);   // 1 1 0000 0 1 1111 1 1 1 0
+}
+
+static void BK4819_PlayRogerNormal(BK4819_FilterBandwidth_t Bandwidth)
+{
+    BK4819_PlayRogerTonePair(Bandwidth, 1540, 1310);
+}
+
+static void BK4819_PlayRogerCB(BK4819_FilterBandwidth_t Bandwidth)
+{
+    BK4819_PlayRogerTonePair(Bandwidth, 1000, 1200);
 }
 
 
@@ -1837,6 +1838,8 @@ void BK4819_PlayRoger(BK4819_FilterBandwidth_t Bandwidth)
         BK4819_PlayRogerNormal(Bandwidth);
     } else if (gEeprom.ROGER == ROGER_MODE_MDC) {
         BK4819_PlayRogerMDC();
+    } else if (gEeprom.ROGER == ROGER_MODE_CB) {
+        BK4819_PlayRogerCB(Bandwidth);
     }
 }
 

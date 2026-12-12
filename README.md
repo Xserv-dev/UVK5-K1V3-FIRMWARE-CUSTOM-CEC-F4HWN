@@ -1,12 +1,12 @@
-# CECHWN v7.1.8 for UV-K5 V3
+# CECHWN v7.1.9 for UV-K5 V3
 <img width="3000" height="4000" alt="1796577673256" src="https://github.com/user-attachments/assets/8374cfeb-c663-4ab6-812b-10128cb3e84f" />
 <img width="3000" height="4000" alt="1796577673289" src="https://github.com/user-attachments/assets/613129c2-1571-40b8-b799-11bf1d36d1b0" />
 
 CECHWN is an experimental firmware build for the UV-K5 V3. It combines F4HWN
 Fusion features and its built-in spectrum analyzer with CEC's SI4735-based HF
-receiver. `F` + `5` opens the F4HWN spectrum analyzer instead of CEC's waterfall
-spectrum. It is intended for the UV-K5 V3/PY32F071 build in this source tree;
-verify the target before flashing.
+receiver. `F` + `5` opens the F4HWN spectrum analyzer with an ApeX-style
+16-row waterfall history. It is intended for the UV-K5 V3/PY32F071 build in
+this source tree; verify the target before flashing.
 
 ## Build
 
@@ -28,10 +28,10 @@ The firmware image is generated at:
 build/CECHWN/f4hwn.cechwn.bin
 ```
 
-To fit both the CEC HF receiver and the F4HWN spectrum analyzer in internal
-flash, this preset disables the Fusion RX/TX logging, Full Watch and overlay
-stack-information diagnostics. `SetFnt` remains available through the normal
-display settings menu.
+To fit the CEC HF receiver and F4HWN spectrum analyzer with waterfall in
+internal flash, this preset disables Fusion RX/TX logging, Full Watch,
+overlay stack-information diagnostics, and the animated logo screen saver.
+`SetFnt` remains available through the normal display settings menu.
 
 Back up the radio's calibration data before flashing. Use a firmware image
 built for your exact radio hardware.
@@ -81,7 +81,7 @@ built for your exact radio hardware.
   remainder with the BFO; AM rounds to the nearest 1 kHz because the SI4735
   AM tuner cannot tune in 100 Hz steps. FM entry is unchanged.
 
-See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.8.
+See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.1.9.
 
 > [!NOTE]
 > In `FM` mode, pressing either side key currently returns from the HF screen.
