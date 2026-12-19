@@ -1,5 +1,16 @@
 # CECHWN Release Notes
 
+## v7.2.2
+
+- Added a persistent `SetCLK` option under Radio to select 16, 48 or 72 MHz.
+  The selected clock is applied at boot; non-48 MHz settings may affect USB
+  recognition.
+
+## v7.2.1
+
+- Fixed the boot loop by removing the boot-screen loading-bar update.
+- Changed the boot-screen attribution to `kosta-dev`.
+
 ## v7.2.0
 
 - Changed the boot-screen attribution to `@xserv-dev`.

@@ -179,7 +179,7 @@
                 "ENABLE_FEAT_F4HWN_OVERLAY_INFO": false,
                 "ENABLE_FEAT_F4HWN_LOGO_SAV": false,
                 "ENABLE_FEAT_F4HWN_SET_FNT": true,
-                "VERSION_STRING_2": "v7.2.0",
+                "VERSION_STRING_2": "v7.2.2",
                 "EDITION_STRING": "CECHWN",
                 "TARGET": "f4hwn.cechwn"
             }

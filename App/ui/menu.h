@@ -129,6 +129,7 @@ enum
     MENU_SET_LCK,
     MENU_SET_MET,
     MENU_SET_GUI,
+    MENU_SETCLK,
     #ifdef ENABLE_FEAT_F4HWN_SET_FNT
         MENU_SET_FNT,
     #endif
@@ -230,6 +231,7 @@ extern const char            gSubMenu_D_RSP[4][11];
     extern const char        gSubMenu_SET_TOT[4][7];
     extern const char        gSubMenu_SET_LCK[][17];
     extern const char        gSubMenu_SET_MET[2][8];
+    extern const char        gSubMenu_SETCLK[3][7];
     #ifdef ENABLE_FEAT_F4HWN_SCAN_FASTER
         extern const char    gSubMenu_SET_SCN[2][7];
     #endif

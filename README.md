@@ -1,4 +1,4 @@
-# CECHWN v7.2.0 for UV-K5 V3
+# CECHWN v7.2.2 for UV-K5 V3
 <img width="3000" height="4000" alt="1796577673256" src="https://github.com/user-attachments/assets/8374cfeb-c663-4ab6-812b-10128cb3e84f" />
 <img width="3000" height="4000" alt="1796577673289" src="https://github.com/user-attachments/assets/613129c2-1571-40b8-b799-11bf1d36d1b0" />
 
@@ -7,6 +7,10 @@ Fusion features and its built-in spectrum analyzer with CEC's SI4735-based HF
 receiver. `F` + `5` opens the F4HWN spectrum analyzer with an ApeX-style
 16-row waterfall history. It is intended for the UV-K5 V3/PY32F071 build in
 this source tree; verify the target before flashing.
+The Main VFO status line shows the CPU clock beside the CECHWN label. The
+`Radio` menu's `SetCLK` option selects 16, 48 or 72 MHz and applies the saved
+selection on the next reboot. The 16 and 72 MHz settings may affect USB
+recognition; 48 MHz remains the default.
 
 ## Build
 
@@ -19,8 +23,11 @@ cmake --build --preset CECHWN --parallel
 
 On Windows, install CMake, Ninja, and the Arm GNU Toolchain, and make sure
 `cmake`, `ninja`, and `arm-none-eabi-gcc` are available on `PATH`. Then run
-`compile-windows.bat` from Command Prompt or PowerShell. The script configures
-and builds CECHWN and checks for the firmware image.
+`compile-windows.bat` from Command Prompt or PowerShell to build and verify the
+CECHWN image.
+
+With the Docker-based `compile-firmware.sh`, pass `CECHWN` to build this edition;
+`All` builds every release preset.
 
 The firmware image is generated at:
 
@@ -28,9 +35,6 @@ The firmware image is generated at:
 build/CECHWN/f4hwn.cechwn.bin
 ```
 
-To fit the CEC HF receiver and F4HWN spectrum analyzer with waterfall in
-internal flash, this preset disables Fusion RX/TX logging, Full Watch,
-overlay stack-information diagnostics, and the animated logo screen saver.
 `SetFnt` remains available through the normal display settings menu.
 
 Back up the radio's calibration data before flashing. Use a firmware image
@@ -81,7 +85,7 @@ built for your exact radio hardware.
   remainder with the BFO; AM rounds to the nearest 1 kHz because the SI4735
   AM tuner cannot tune in 100 Hz steps. FM entry is unchanged.
 
-See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.2.0.
+See [RELEASE_NOTES.md](./RELEASE_NOTES.md) for changes in v7.2.2.
 
 > [!NOTE]
 > In `FM` mode, pressing either side key currently returns from the HF screen.
@@ -97,6 +101,8 @@ in the active configuration bank. Font 13 uses the Minecraft typeface for
 small system text, large labels and frequency digits, and is labeled
 `MINECRAFT`. Font 14 uses the supplied custom glyph tables for small text,
 large labels and frequency digits, and is labeled `FONT 14`.
+The `SetCLK` setting is stored outside the multiboot configuration banks, so it
+remains in effect when switching banks.
 
 ## Credits and licensing
 

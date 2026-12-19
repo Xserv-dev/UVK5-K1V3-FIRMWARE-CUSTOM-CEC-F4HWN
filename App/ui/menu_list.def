@@ -116,6 +116,7 @@
     MENU_ITEM("SetLck",      MENU_SET_LCK       )
     MENU_ITEM("SetMet",      MENU_SET_MET       )
     MENU_ITEM("SetGUI",      MENU_SET_GUI       )
+    MENU_ITEM("SetCLK",      MENU_SETCLK        )
 #ifdef ENABLE_FEAT_F4HWN_AUDIO
     MENU_ITEM("SetRxA",      MENU_SET_AUD       )
     MENU_ITEM("SetRxG",      MENU_SET_RXG       ) // RX AF noise gate

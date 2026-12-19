@@ -469,6 +469,9 @@ int MENU_GetLimits(uint8_t menu_id, int32_t *pMin, int32_t *pMax)
         case MENU_SET_PWR:
             *pMax = ARRAY_SIZE(gSubMenu_SET_PWR) - 1;
             break;
+        case MENU_SETCLK:
+            *pMax = ARRAY_SIZE(gSubMenu_SETCLK) - 1;
+            break;
         case MENU_SET_PTT:
             //*pMin = 0;
             *pMax = ARRAY_SIZE(gSubMenu_SET_PTT) - 1;
@@ -948,6 +951,13 @@ void MENU_AcceptSetting(void)
             break;
 
 #ifdef ENABLE_FEAT_F4HWN
+        case MENU_SETCLK:
+            if (gSetting_set_clk != (uint8_t)gSubMenuSelection)
+            {
+                gSetting_set_clk = (uint8_t)gSubMenuSelection;
+                SETTINGS_SaveClock();
+            }
+            break;
         case MENU_SET_PWR:
             gSetting_set_pwr = gSubMenuSelection;
             gRequestSaveChannel = 1;
@@ -1325,6 +1335,9 @@ void MENU_ShowCurrentSetting(void)
         }
 
 #ifdef ENABLE_FEAT_F4HWN
+        case MENU_SETCLK:
+            gSubMenuSelection = gSetting_set_clk;
+            break;
         case MENU_SET_PWR:
             gSubMenuSelection = gSetting_set_pwr;
             break;

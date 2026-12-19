@@ -37,6 +37,7 @@
 #include "helper/battery.h"
 #include "misc.h"
 #include "settings.h"
+#include "system_py32f0xx.h"
 #include "ui/battery.h"
 #include "ui/helper.h"
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
@@ -364,9 +365,14 @@ void UI_DisplayStatus()
         UI_PrintStatusText(gSetting_set_ptt_session ? "OP" : "CL",
                            (uint8_t)(x - 13u), line);
 #ifdef ENABLE_CEC
-        if (gScreenToDisplay == DISPLAY_MAIN)
+        if (gScreenToDisplay == DISPLAY_MAIN) {
+            sprintf(str, "%uMHz", (unsigned)(SystemCoreClock / 1000000u));
             UI_PrintStatusText("CECHWN", (uint8_t)(x + 4u), line);
-        x1 = x + 34u;
+            UI_PrintStatusText(str, (uint8_t)(x + 34u), line);
+            x1 = x + 55u;
+        } else {
+            x1 = x + 34u;
+        }
 #else
         x1 = x + sizeof(gFontPttClassic) + 1u;
 #endif

@@ -18,9 +18,11 @@
 #define DRIVER_SYSTEM_H
 
 #include <stdint.h>
+#include <stdbool.h>
 
 void SYSTEM_DelayMs(uint32_t Delay);
 void SYSTEM_ConfigureClocks(void);
+bool SYSTEM_SetCoreClock(uint8_t setting);
 
 #endif
 

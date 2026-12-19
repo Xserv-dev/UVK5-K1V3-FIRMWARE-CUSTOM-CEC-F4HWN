@@ -1042,7 +1042,23 @@ static uint32_t app_cycles_raw(void)
         val = SysTick->VAL;
         tick++;
     }
-    return tick * (SysTick->LOAD + 1u) + (SysTick->LOAD - val);
+    const uint32_t tickCycles48MHz = APP_CYC_HZ / 100u;
+    uint32_t phaseCycles48MHz = SysTick->LOAD - val;
+    if (SystemCoreClock == 16000000u)
+        phaseCycles48MHz *= 3u;
+    else if (SystemCoreClock == 72000000u)
+        /* Approximate 2/3 without pulling in a division helper. */
+        phaseCycles48MHz -= (phaseCycles48MHz >> 2)
+                          + (phaseCycles48MHz >> 4)
+                          + (phaseCycles48MHz >> 6)
+                          + (phaseCycles48MHz >> 8)
+                          + (phaseCycles48MHz >> 10)
+                          + (phaseCycles48MHz >> 12)
+                          + (phaseCycles48MHz >> 14)
+                          + (phaseCycles48MHz >> 16)
+                          + (phaseCycles48MHz >> 18)
+                          + (phaseCycles48MHz >> 20);
+    return tick * tickCycles48MHz + phaseCycles48MHz;
 }
 
 static uint32_t app_cycles_48mhz(void)

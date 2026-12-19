@@ -206,6 +206,15 @@ const char gSubMenu_ROGER[][6] FW_ASSET =
     "CB"
 };
 
+#ifdef ENABLE_FEAT_F4HWN
+const char gSubMenu_SETCLK[][7] FW_ASSET =
+{
+    "16MHz",
+    "48MHz",
+    "72MHz"
+};
+#endif
+
 const char gSubMenu_RESET[][4] FW_ASSET =
 {
     "VFO",
@@ -524,7 +533,12 @@ static const uint8_t CatAudio[]   = {
     MENU_SET_AUD, MENU_SET_RXG,
 #endif
 };
-static const uint8_t CatRadio[]   = { MENU_SQL, MENU_STE, MENU_RP_STE, MENU_ROGER, MENU_VOX, MENU_TDR };
+static const uint8_t CatRadio[]   = {
+    MENU_SQL, MENU_STE, MENU_RP_STE, MENU_ROGER, MENU_VOX, MENU_TDR,
+#ifdef ENABLE_FEAT_F4HWN
+    MENU_SETCLK,
+#endif
+};
 static const uint8_t CatDtmf[]    = { MENU_UPCODE, MENU_DWCODE, MENU_D_ST, MENU_D_PRE, MENU_D_LIVE_DEC };
 static const uint8_t CatService[] = { MENU_F_LOCK, MENU_350EN, MENU_BATCAL, MENU_BATTYP, MENU_SET_NAV, MENU_RESET };
 
@@ -1672,6 +1686,12 @@ void UI_DisplayMenu(void)
         case MENU_SET_GUI:
             MENU_SET_CHOICES(gSubMenu_SET_MET);
             goto copy_menu_choice;
+
+#ifdef ENABLE_FEAT_F4HWN
+        case MENU_SETCLK:
+            MENU_SET_CHOICES(gSubMenu_SETCLK);
+            goto copy_menu_choice;
+#endif
 
         #ifdef ENABLE_FEAT_F4HWN_SET_FNT
             case MENU_SET_FNT:

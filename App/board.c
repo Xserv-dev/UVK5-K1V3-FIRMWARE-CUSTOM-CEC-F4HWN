@@ -39,11 +39,13 @@
 #include "driver/flash.h"
 #include "driver/gpio.h"
 #include "driver/system.h"
+#include "driver/systick.h"
 #include "driver/st7565.h"
 #include "frequencies.h"
 #include "helper/battery.h"
 #include "misc.h"
 #include "settings.h"
+#include "main.h"
 #if defined(ENABLE_OVERLAY)
     #include "sram-overlay.h"
 #endif
@@ -197,6 +199,13 @@ void BOARD_ADC_GetBatteryInfo(uint16_t *pVoltage, uint16_t *pCurrent)
 void BOARD_Init(void)
 {
     BOARD_GPIO_Init();
+#ifdef ENABLE_FEAT_F4HWN
+    PY25Q16_Init();
+    SETTINGS_LoadClock();
+    if (!SYSTEM_SetCoreClock(gSetting_set_clk))
+        APP_ErrorHandler();
+    SYSTICK_Init();
+#endif
     /* Blank and initialise the LCD as soon as its GPIOs are available. */
     ST7565_Init();
     BACKLIGHT_InitHardware();
@@ -204,7 +213,9 @@ void BOARD_Init(void)
 #ifdef ENABLE_VOICE
     VOICE_Init();
 #endif
+#ifndef ENABLE_FEAT_F4HWN
     PY25Q16_Init();
+#endif
 #ifdef ENABLE_FMRADIO
     BK1080_Init0();
 #endif

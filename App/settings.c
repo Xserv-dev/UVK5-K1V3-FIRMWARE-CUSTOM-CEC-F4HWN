@@ -32,8 +32,26 @@
 #include "ui/menu.h"
 
 #define SETTINGS_SCAN_MIX_ADDR 0x00A170u
+#define SETTINGS_CLOCK_ADDR    0x010200u
 
 EEPROM_Config_t gEeprom = { 0 };
+
+#ifdef ENABLE_FEAT_F4HWN
+void SETTINGS_LoadClock(void)
+{
+    uint8_t setting = 0xffu;
+
+    PY25Q16_ReadBufferSafe(SETTINGS_CLOCK_ADDR, &setting, sizeof(setting));
+    gSetting_set_clk = setting <= SYSTEM_CLOCK_72MHZ
+                     ? setting : SYSTEM_CLOCK_48MHZ;
+}
+
+void SETTINGS_SaveClock(void)
+{
+    PY25Q16_WriteBuffer(SETTINGS_CLOCK_ADDR, &gSetting_set_clk,
+                        sizeof(gSetting_set_clk), false);
+}
+#endif
 
 // Load a DTMF code from EEPROM, falling back to default_val if invalid.
 static void SETTINGS_LoadEepromDtmf(uint32_t addr, char *dest, size_t size, const char *default_val)
