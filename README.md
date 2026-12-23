@@ -1,6 +1,6 @@
 # Stats
 
-![Alt](https://repobeats.axiom.co/api/embed/ecdd86aa536b716f088339a0c5ee734558f78c28.svg "Repobeats analytics image")
+![Alt](https://repobeats.axiom.co/api/embed/6ade85424d6a28615a40ff35a1bd0127903a6239.svg "Repobeats analytics image")
 
 # F4HWN firmware port for the UV-K1 and UV-K5 V3 using the PY32F071 MCU
 
