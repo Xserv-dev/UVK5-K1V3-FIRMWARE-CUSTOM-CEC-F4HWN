@@ -169,7 +169,7 @@
         {
             "name": "CECHWN",
             "displayName": "CECHWN",
-            "description": "CECHWN combines F4HWN Fusion 8.0.0 with CEC's SI4735 HF receiver.",
+            "description": "CECHWN combines F4HWN Fusion with CEC's SI4735 HF receiver (v8.1).",
             "inherits": "Fusion",
             "cacheVariables": {
                 "ENABLE_CEC": true,
@@ -183,7 +183,7 @@
                 "ENABLE_FEAT_F4HWN_OVERLAY_INFO": false,
                 "ENABLE_FEAT_F4HWN_LOGO_SAV": false,
                 "ENABLE_FEAT_F4HWN_SET_FNT": true,
-                "VERSION_STRING_2": "v8.0.0",
+                "VERSION_STRING_2": "v8.1",
                 "EDITION_STRING": "CECHWN",
                 "TARGET": "f4hwn.cechwn"
             }

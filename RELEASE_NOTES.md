@@ -1,5 +1,9 @@
 # CECHWN Release Notes
 
+## v8.1
+
+- Bumped the CECHWN firmware version to v8.1.
+
 ## v8.0.0
 
 - Updated CECHWN to the upstream F4HWN UV-K5 V3 8.0.0 source, retaining the
@@ -7,6 +11,7 @@
 - Restored CEC SI4735 HF mode through `F + 0`, with AM/LSB/USB/CW, 100 Hz fine
   tuning, PTT-controlled 15 kHz HF scanning, CW decode integration and green
   strong-signal indication.
+- `F + 5` launches the F4HWN Spectrum overlay app.
 - Preserved CECHWN branding, CPU-clock display, the dotted dual-VFO separator,
   `SetCLK`, normal-VFO `SetDemo`, `SetCW`, and PTT-keyed CW carrier transmit.
 - Restored the inverted black status bar on active non-main CECHWN screens.
@@ -17,7 +22,7 @@
 - Tightened CECHWN status-bar spacing while keeping `CECHWN` centred.
 - Matched the compact `CL`/`OP` and battery-percentage text on menu screens;
   menu contents retain normal contrast when display inversion is enabled.
-- Restored Minecraft and Font 14 variants in `SetFnt`.
+- `SetFnt` now offers fonts 12 and higher (Block/Original, Minecraft and Font 14).
 - Uses the 8.0.0 Spectrum overlay for `F + 5`; resident APRS is disabled to
   avoid its timer conflict with CEC.
 
