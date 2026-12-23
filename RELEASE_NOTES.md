@@ -1,5 +1,42 @@
 # CECHWN Release Notes
 
+## v8.0.0
+
+- Updated CECHWN to the upstream F4HWN UV-K5 V3 8.0.0 source, retaining the
+  8.0.0 menu, overlay-app platform, spectrum app and other 8.0.0 UI/code.
+- Restored CEC SI4735 HF mode through `F + 0`, with AM/LSB/USB/CW, 100 Hz fine
+  tuning, PTT-controlled 15 kHz HF scanning, CW decode integration and green
+  strong-signal indication.
+- Preserved CECHWN branding, CPU-clock display, the dotted dual-VFO separator,
+  `SetCLK`, normal-VFO `SetDemo`, `SetCW`, and PTT-keyed CW carrier transmit.
+- Restored the inverted black status bar on active non-main CECHWN screens.
+- CECHWN now replaces the top-right battery icon with the battery percentage.
+- CECHWN Main VFO now uses the fixed top status layout:
+  `CH`, PTT mode, `CECHWN`, CPU clock and battery percentage.
+- CECHWN Main VFO status text uses the smaller 3×5 font.
+- Tightened CECHWN status-bar spacing while keeping `CECHWN` centred.
+- Matched the compact `CL`/`OP` and battery-percentage text on menu screens;
+  menu contents retain normal contrast when display inversion is enabled.
+- Restored Minecraft and Font 14 variants in `SetFnt`.
+- Uses the 8.0.0 Spectrum overlay for `F + 5`; resident APRS is disabled to
+  avoid its timer conflict with CEC.
+
+## v7.2.2
+
+- Added a persistent `SetCLK` option under Radio to select 16, 48 or 72 MHz.
+  The selected clock is applied at boot; non-48 MHz settings may affect USB
+  recognition.
+- Added `SetDemo` under Radio for FM, AM, SSB and CW in the normal VFO, plus
+  `SetCW` to select a 300-1100 Hz receive pitch. Holding PTT in CW keys an
+  unmodulated carrier.
+- Disabled the CEC expert CW keyer in CECHWN; CEC HF receiver CW demodulation
+  remains available.
+
+## v7.2.1
+
+- Fixed the boot loop by removing the boot-screen loading-bar update.
+- Changed the boot-screen attribution to `kosta-dev`.
+
 ## v7.2.0
 
 - Changed the boot-screen attribution to `@xserv-dev`.

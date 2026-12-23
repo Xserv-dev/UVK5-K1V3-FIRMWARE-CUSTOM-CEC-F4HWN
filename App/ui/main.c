@@ -449,14 +449,21 @@ static void ScanProgress_DrawGaugeLine(uint8_t line, uint32_t current_index, uin
 
 static inline uint8_t ScanProgress_DecimalDigits(uint32_t value)
 {
-    return sprintf(NULL, "%u", value);
+    uint8_t digits = 1;
+
+    while (value >= 10u) {
+        value /= 10u;
+        digits++;
+    }
+
+    return digits;
 }
 
-static void ScanProgress_FormatIndex(char *out, size_t out_size, uint32_t current_index, uint32_t total, uint8_t width)
+static void ScanProgress_FormatIndex(char *out, uint32_t current_index, uint32_t total, uint8_t width)
 {
-    snprintf(out, out_size, "%0*u/%u",
-             width, (unsigned int)current_index,
-             (unsigned int)total);
+    /* text[] has room for both uint32_t values, the slash and the terminator. */
+    sprintf(out, "%0*u/%u", width,
+            (unsigned int)current_index, (unsigned int)total);
 }
 
 static uint8_t ScanProgress_NextPriorityLabel(uint8_t current_label, uint8_t state_mask)
@@ -655,7 +662,7 @@ static bool UI_DrawScanProgress(void)
 
     const uint8_t width = ScanProgress_DecimalDigits(total);
 
-    ScanProgress_FormatIndex(text, sizeof(text), current_index, total, width);
+    ScanProgress_FormatIndex(text, current_index, total, width);
 
     uint8_t extra_offset = 0;
 
@@ -1311,17 +1318,6 @@ static void UI_FormatFrequency(uint32_t freq, char *buffer) {
     sprintf(buffer, "%3u.%05u", freq / 100000, freq % 100000);
 }
 
-static void UI_MAIN_DrawFrequencyUnit(uint8_t line)
-{
-#ifdef ENABLE_FEAT_F4HWN
-    const uint8_t y = (uint8_t)(line * 8u + 1u);
-    GUI_DisplaySmallest("MHz", LCD_WIDTH - 14u,
-                        y, false, true);
-#else
-    UI_PrintStringSmallNormal("MHz", LCD_WIDTH - 23u, 0, line);
-#endif
-}
-
 #ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
 #define FULL_WATCH_ARROW_Y     25u
 #define FULL_WATCH_ARROW_WIDTH 16u
@@ -1738,8 +1734,9 @@ void UI_DisplayMain(void)
                                 strcpy(String, "AIR");
                             #endif
                         }
-                        else if (gRxVfo->Modulation == MODULATION_USB) {
-                            strcpy(String, "USB");
+                        else if (gRxVfo->Modulation == MODULATION_USB
+                              || gRxVfo->Modulation == MODULATION_CW) {
+                            strcpy(String, gModulationStr[gRxVfo->Modulation]);
                         }
                         else {
                             #ifdef ENABLE_FEAT_F4HWN_AUDIO
@@ -1872,7 +1869,8 @@ void UI_DisplayMain(void)
         {   // user entering a frequency
             const char * ascii = INPUTBOX_GetAscii();
             bool isGigaF = frequency>=_1GHz_in_KHz;
-            sprintf(String, "%.*s.%.3s", 3 + isGigaF, ascii, ascii + 3 + isGigaF);
+            sprintf(String, isGigaF ? "%.4s.%.3s" : "%.3s.%.3s",
+                    ascii, ascii + 3 + isGigaF);
 #ifdef ENABLE_BIG_FREQ
             if(!isGigaF) {
                 // show the remaining 2 small frequency digits
@@ -1887,7 +1885,6 @@ void UI_DisplayMain(void)
                 // show the frequency in the main font
                 UI_PrintString(String, 32, 0, line, 8);
             }
-            UI_MAIN_DrawFrequencyUnit((uint8_t)line);
 
             continue;
         }
@@ -1989,7 +1986,6 @@ void UI_DisplayMain(void)
                             UI_PrintString(String, 32, 0, line, 8);
                         }
 
-                        UI_MAIN_DrawFrequencyUnit((uint8_t)line);
                         break;
 
                     case MDF_CHANNEL:   // show the channel number
@@ -2047,7 +2043,6 @@ void UI_DisplayMain(void)
                                     // show the frequency in the main font
                                     UI_PrintString(String, 32, 0, line + 3, 8);
                                 }
-                                UI_MAIN_DrawFrequencyUnit((uint8_t)(line + 3u));
                             }
                             else
                             {
@@ -2081,8 +2076,6 @@ void UI_DisplayMain(void)
                     // show the frequency in the main font
                     UI_PrintString(String, 32, 0, line, 8);
                 }
-
-                UI_MAIN_DrawFrequencyUnit((uint8_t)line);
 
                 // show the channel symbols
                 const ChannelAttributes_t* att = MR_GetChannelAttributes(displayChannel);
@@ -2449,10 +2442,9 @@ void UI_DisplayMain(void)
         UI_PrintScanRangeCss(String, 2, 46, 6);
 #endif
 
-#ifdef ENABLE_FEAT_F4HWN
+#ifdef ENABLE_CEC
     if (!isMainOnly())
     {
-        // Framebuffer row 27 maps to display row 35, between the VFO panes.
         for (uint8_t x = 1; x < LCD_WIDTH; x += 3u)
             UI_DrawPixelBuffer(gFrameBuffer, x, 27u, true);
     }

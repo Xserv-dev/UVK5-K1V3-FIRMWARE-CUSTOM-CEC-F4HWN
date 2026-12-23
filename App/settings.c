@@ -32,8 +32,34 @@
 #include "ui/menu.h"
 
 #define SETTINGS_SCAN_MIX_ADDR 0x00A170u
+#define SETTINGS_CLOCK_ADDR    0x010200u
 
 EEPROM_Config_t gEeprom = { 0 };
+
+#ifdef ENABLE_FEAT_F4HWN
+void SETTINGS_LoadClock(void)
+{
+    uint8_t setting = 0xffu;
+
+    PY25Q16_ReadBufferSafe(SETTINGS_CLOCK_ADDR, &setting, sizeof(setting));
+    if (setting & 0x80u) {
+        const uint8_t clock = setting & 0x03u;
+        const uint8_t cwStep = (setting >> 2) & 0x0fu;
+        gSetting_set_clk = clock <= SYSTEM_CLOCK_72MHZ ? clock : SYSTEM_CLOCK_48MHZ;
+        gSetting_set_cw_step = cwStep <= 8u ? cwStep : 4u;
+    } else {
+        gSetting_set_clk = setting <= SYSTEM_CLOCK_72MHZ
+                         ? setting : SYSTEM_CLOCK_48MHZ;
+        gSetting_set_cw_step = 4u;
+    }
+}
+
+void SETTINGS_SaveRadioSettings(void)
+{
+    const uint8_t setting = 0x80u | (gSetting_set_cw_step << 2) | gSetting_set_clk;
+    PY25Q16_WriteBuffer(SETTINGS_CLOCK_ADDR, &setting, sizeof(setting), false);
+}
+#endif
 
 // Load a DTMF code from EEPROM, falling back to default_val if invalid.
 static void SETTINGS_LoadEepromDtmf(uint32_t addr, char *dest, size_t size, const char *default_val)
@@ -186,10 +212,10 @@ void SETTINGS_InitEEPROM(void)
     #endif
     gEeprom.KEY_LOCK = (Data[4] & 0x01) != 0;
     gEeprom.SET_NAV = (Data[4] & 0x40) != 0;
-    #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-        gEeprom.MENU_LOCK = (Data[4] & 0x02) != 0;
-        gEeprom.SET_KEY = ((Data[4] >> 2) & 0x0F) > 4 ? 0 : (Data[4] >> 2) & 0x0F;
-    #endif
+    // MENU_LOCK and SET_KEY act only with RescueOps, but every edition keeps
+    // them, so the SetKey menu (N/A without RescueOps) shows the same value.
+    gEeprom.MENU_LOCK = (Data[4] & 0x02) != 0;
+    gEeprom.SET_KEY = ((Data[4] >> 2) & 0x0F) > 4 ? 0 : (Data[4] >> 2) & 0x0F;
     #ifdef ENABLE_VOX
         gEeprom.VOX_SWITCH       = (Data[5] <  2) ? Data[5] : false;
         gEeprom.VOX_LEVEL        = (Data[6] < 10) ? Data[6] : 1;
@@ -328,7 +354,7 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
     #ifdef ENABLE_FEAT_F4HWN_AUDIO
         gSetting_set_rxg = (Data[0] < 2) ? Data[0] : true;
     #endif
-    gEeprom.ROGER                          = (Data[1] <  4) ? Data[1] : ROGER_MODE_OFF;
+    gEeprom.ROGER                          = (Data[1] <  3) ? Data[1] : ROGER_MODE_OFF;
     gEeprom.REPEATER_TAIL_TONE_ELIMINATION = (Data[2] < 11) ? Data[2] : 0;
     gEeprom.TX_VFO                         = (Data[3] <  2) ? Data[3] : 0;
     gEeprom.BATTERY_TYPE                   = (Data[4] < BATTERY_TYPE_UNKNOWN) ? Data[4] : BATTERY_TYPE_1600_MAH;
@@ -862,14 +888,13 @@ void SETTINGS_FactoryReset(bool bIsAll)
     // SET_NAV to false
     Data8[4] &= (uint8_t)~0x40;  // Clear bit 6 (SET_NAV) for UV-K1 by default
 
+    // MENU_LOCK, KEY_LOCK and SET_KEY to 0 in every edition: the sector was
+    // just erased (0xFF), and every edition now loads MENU_LOCK and SET_KEY.
+    Data8[4] &= (uint8_t)~0x01;
+    Data8[4] &= (uint8_t)~0x02;
+    Data8[4] &= (uint8_t)~0x3C;  // Clear bits 2-5 (SET_KEY)
+
     #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-        // MENU_LOCK & KEY_LOCK to 0
-        Data8[4] &= (uint8_t)~0x01;
-        Data8[4] &= (uint8_t)~0x02;
-
-        // SET_KEY to 0
-        Data8[4] &= (uint8_t)~0x3C;  // Clear bits 2-5 (SET_KEY)
-
         #ifdef ENABLE_FEAT_F4HWN_RESET_VFO
             Data8[7] = (1 & 0x01);
         #endif
@@ -883,9 +908,8 @@ void SETTINGS_FactoryReset(bool bIsAll)
         if (bIsAll)
             gSetting_set_fnt = FONT_VARIANT_DEFAULT;
     #endif
-    #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-        gEeprom.MENU_LOCK = 0;
-    #endif
+    gEeprom.MENU_LOCK = 0;
+    gEeprom.SET_KEY = 0;
 
     // Reset VFO for the first time...
     #ifdef ENABLE_FEAT_F4HWN_RESET_VFO
@@ -1001,20 +1025,11 @@ void SETTINGS_SaveSettings(void)
         State[3] = false;
     #endif
 
-    #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-        State[4] =
-            (gEeprom.KEY_LOCK        ? 0x01 : 0) |
-            (gEeprom.MENU_LOCK       ? 0x02 : 0) |
-            ((gEeprom.SET_KEY & 0x0F) << 2)      |
-            (gEeprom.SET_NAV  ? 0x40 : 0);
-    #else
-        // A non-RescueOps preset owns KEY_LOCK and SET_NAV. Preserve the
-        // RescueOps-only MENU_LOCK and SET_KEY fields plus the reserved bit.
-        PY25Q16_ReadBuffer(0x00A004, &State[4], 1);
-        State[4] = (State[4] & 0xBEu) |
-                   (gEeprom.KEY_LOCK ? 0x01u : 0u) |
-                   (gEeprom.SET_NAV ? 0x40u : 0u);
-    #endif
+    State[4] =
+        (gEeprom.KEY_LOCK        ? 0x01 : 0) |
+        (gEeprom.MENU_LOCK       ? 0x02 : 0) |
+        ((gEeprom.SET_KEY & 0x0F) << 2)      |
+        (gEeprom.SET_NAV  ? 0x40 : 0);
 
     #ifdef ENABLE_VOX
         State[5] = gEeprom.VOX_SWITCH;
@@ -1340,6 +1355,71 @@ void SETTINGS_SaveBatteryCalibration(const uint16_t * batteryCalibration)
 {
     // 0x1F40
     PY25Q16_WriteBuffer(0x010000 + 0x140, batteryCalibration, 12, false);
+}
+
+/* Keep the callsign characters of s[0..SETTINGS_MY_CALL_LEN), upper-cased, in
+ * place; NUL-pad up to s[SETTINGS_MY_CALL_LEN]. Erased bytes, spaces and
+ * padding drop out. */
+void SETTINGS_CleanMyCall(char *s)
+{
+    uint8_t n = 0;
+    for (uint8_t i = 0; i < SETTINGS_MY_CALL_LEN; i++) {
+        char c = s[i];
+        if (c >= 'a' && c <= 'z')
+            c -= 32;
+        if ((c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '/')
+            s[n++] = c;
+    }
+    memset(s + n, 0, SETTINGS_MY_CALL_LEN + 1u - n);
+}
+
+void SETTINGS_FetchMyCall(char *call)
+{
+    PY25Q16_ReadBuffer(SETTINGS_MY_CALL_ADDR, call, SETTINGS_MY_CALL_LEN);
+    SETTINGS_CleanMyCall(call);
+}
+
+void SETTINGS_SaveMyCall(const char *call)
+{
+    char buf[SETTINGS_MY_CALL_LEN + 1];
+    memcpy(buf, call, SETTINGS_MY_CALL_LEN);
+    SETTINGS_CleanMyCall(buf);
+    PY25Q16_WriteBuffer(SETTINGS_MY_CALL_ADDR, buf, SETTINGS_MY_CALL_LEN, false);
+}
+
+#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
+/* RfLog: on/off and a format marker; off without the marker. */
+bool SETTINGS_FetchRfLog(void)
+{
+    uint8_t rec[2];
+    PY25Q16_ReadBuffer(SETTINGS_RF_LOG_ADDR, rec, sizeof(rec));
+    return rec[1] == SETTINGS_RF_LOG_MAGIC && rec[0] == 1u;
+}
+
+void SETTINGS_SaveRfLog(bool on)
+{
+    const uint8_t rec[2] = { on ? 1u : 0u, SETTINGS_RF_LOG_MAGIC };
+    PY25Q16_WriteBuffer(SETTINGS_RF_LOG_ADDR, rec, sizeof(rec), false);
+}
+#endif
+
+/* The APRS options: packed flags and a format marker. The legacy record held
+ * only AprsRx, as byte 0. */
+uint8_t SETTINGS_FetchAprsOptions(void)
+{
+    uint8_t rec[2];
+    PY25Q16_ReadBuffer(APRS_SETTING_ADDR, rec, sizeof(rec));
+    if (rec[1] == APRS_SETTING_MAGIC)
+        return rec[0] & APRS_OPT_MASK;
+    if (rec[1] == APRS_SETTING_MAGIC_LEGACY && rec[0] != 0u)
+        return APRS_OPT_LISTEN;
+    return 0u;
+}
+
+void SETTINGS_SaveAprsOptions(uint8_t options)
+{
+    const uint8_t rec[2] = { (uint8_t)(options & APRS_OPT_MASK), APRS_SETTING_MAGIC };
+    PY25Q16_WriteBuffer(APRS_SETTING_ADDR, rec, sizeof(rec), false);
 }
 
 void SETTINGS_SaveChannelName(uint16_t channel, const char * name)

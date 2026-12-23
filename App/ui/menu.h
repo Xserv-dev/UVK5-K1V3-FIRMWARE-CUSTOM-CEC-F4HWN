@@ -129,6 +129,8 @@ enum
     MENU_SET_LCK,
     MENU_SET_MET,
     MENU_SET_GUI,
+    MENU_SETCLK,
+    MENU_SET_CW,
     #ifdef ENABLE_FEAT_F4HWN_SET_FNT
         MENU_SET_FNT,
     #endif
@@ -142,15 +144,16 @@ enum
     #ifdef ENABLE_FEAT_F4HWN_VOL
         MENU_SET_VOL,
     #endif
-    #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
         MENU_SET_KEY,
-    #endif
     #ifdef ENABLE_NOAA
         MENU_NOAA_S,
     #endif
     MENU_SET_NAV,
     #ifdef ENABLE_FEAT_F4HWN_MULTIBOOT
         MENU_SET_CFG,
+        #ifdef ENABLE_FEAT_F4HWN_CPY_CFG
+        MENU_CPY_CFG,
+        #endif
     #endif
     #ifdef ENABLE_FEAT_F4HWN_AUDIO
         MENU_SET_AUD,
@@ -165,7 +168,19 @@ enum
     MENU_MLONG,
     MENU_BATTYP,
 #if defined(ENABLE_FEAT_F4HWN) && defined(ENABLE_FEAT_F4HWN_LOGO_SAV)
-    MENU_SET_SAV
+    MENU_SET_SAV,
+#endif
+    // Background APRS RX at power-on. Appended to keep existing ids stable;
+    // in every edition, N/A without APRS_OPTIONS_AVAILABLE (settings.h).
+    MENU_APRS,
+    // Station callsign read by the apps. Appended to keep existing ids stable.
+    MENU_MY_CALL,
+    // Resident APRS ACK and beacon services. Appended to keep existing ids stable.
+    MENU_APRS_ACK,
+    MENU_APRS_BCN,
+#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
+    // RX/TX logging on/off. Appended to keep existing ids stable.
+    MENU_RF_LOG,
 #endif
 };
 
@@ -230,15 +245,15 @@ extern const char            gSubMenu_D_RSP[4][11];
     extern const char        gSubMenu_SET_TOT[4][7];
     extern const char        gSubMenu_SET_LCK[][17];
     extern const char        gSubMenu_SET_MET[2][8];
+    extern const char        gSubMenu_SETCLK[3][7];
+    extern const char        gSubMenu_SET_CW[9][7];
     #ifdef ENABLE_FEAT_F4HWN_SCAN_FASTER
         extern const char    gSubMenu_SET_SCN[2][7];
     #endif
     #ifdef ENABLE_FEAT_F4HWN_NARROWER
         extern const char    gSubMenu_SET_NFM[2][9];
     #endif
-    #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
         extern const char    gSubMenu_SET_KEY[5][9];
-    #endif
     #ifdef ENABLE_FEAT_F4HWN_AUDIO
         extern const char    gSubMenu_SET_AUD_FM[5][6];
         extern const char    gSubMenu_SET_AUD_AM[3][6];
@@ -259,7 +274,7 @@ extern const char gSubMenu_PTT_ID[5][15];
     extern const char        gSubMenu_PONMSG[4][8];
 #endif
 
-extern const char            gSubMenu_ROGER[4][6];
+extern const char            gSubMenu_ROGER[3][6];
 extern const char            gSubMenu_RESET[2][4];
 extern const char            gSubMenu_F_LOCK[F_LOCK_LEN][25];
 extern const char            gSubMenu_RX_TX[4][6];
@@ -287,6 +302,9 @@ extern int               edit_index;
 extern bool              edit_is_uppercase;
 
 void UI_DisplayMenu(void);
+#ifdef ENABLE_FEAT_F4HWN_CPY_CFG
+extern uint8_t gCpyCfgProgress;   // CpyCfg gauge, 0..64 px; 16 steps of 4 (one per 4 KiB sector)
+#endif
 int UI_MENU_GetCurrentMenuId();
 uint8_t UI_MENU_GetMenuIdx(uint8_t id);
 uint8_t UI_MENU_GetViewPos(uint8_t id);

@@ -97,11 +97,6 @@ uint32_t fMeasure = 0;
 uint32_t currentFreq, tempFreq;
 uint16_t rssiHistory[128];
 
-#define WATERFALL_HISTORY_DEPTH 16U
-#define WATERFALL_START_Y       40U
-static uint8_t waterfallHistory[128][WATERFALL_HISTORY_DEPTH / 2];
-static uint8_t waterfallIndex;
-
 // Peak hold: tracks the highest Y per column with timed decay
 static uint8_t  peakHoldY[128];       // Peak Y value per display column (0=top)
 static uint8_t  peakHoldAge[64];      // Shared decay timer (1 per 2 columns)
@@ -1477,59 +1472,6 @@ static void DrawSpectrumCurve(const uint8_t *topY)
     }
 }
 
-static void SetWaterfallLevel(uint8_t x, uint8_t y, uint8_t level)
-{
-    uint8_t *packed = &waterfallHistory[x][y >> 1];
-    if (y & 1)
-        *packed = (*packed & 0x0F) | (level << 4);
-    else
-        *packed = (*packed & 0xF0) | (level & 0x0F);
-}
-
-static uint8_t GetWaterfallLevel(uint8_t x, uint8_t y)
-{
-    uint8_t packed = waterfallHistory[x][y >> 1];
-    return (y & 1) ? packed >> 4 : packed & 0x0F;
-}
-
-// 16-level waterfall adapted from N7SIX's ApeX Edition (Apache-2.0).
-static void UpdateWaterfallHistory(void)
-{
-    waterfallIndex = (waterfallIndex + 1) & (WATERFALL_HISTORY_DEPTH - 1);
-    for (uint8_t x = 0; x < 128; ++x)
-    {
-        uint16_t rssi = rssiHistory[x];
-        uint8_t level = IsRssiHistoryInvalid(rssi) ? 0 : Rssi2PX(rssi, 0, 15);
-        SetWaterfallLevel(x, waterfallIndex, level);
-    }
-}
-
-static void DrawWaterfall(void)
-{
-    static const uint8_t bayerMatrix[4][4] = {
-        {0, 8, 2, 10}, {12, 4, 14, 6}, {3, 11, 1, 9}, {15, 7, 13, 5}
-    };
-
-    for (uint8_t yOffset = 0; yOffset < WATERFALL_HISTORY_DEPTH; ++yOffset)
-    {
-        uint8_t screenY = WATERFALL_START_Y + yOffset;
-        uint8_t historyRow = (waterfallIndex + WATERFALL_HISTORY_DEPTH - yOffset) &
-                             (WATERFALL_HISTORY_DEPTH - 1);
-        uint8_t fade = yOffset > 10 ? 16 - (yOffset - 10) * 2 : 16;
-        uint8_t mask = 1u << (screenY & 7);
-
-        for (uint8_t x = 0; x < 128; ++x)
-        {
-            uint8_t level = (GetWaterfallLevel(x, historyRow) * fade) >> 4;
-            uint8_t *pixel = &gFrameBuffer[screenY >> 3][x];
-            if (level > bayerMatrix[screenY & 3][x & 3])
-                *pixel |= mask;
-            else
-                *pixel &= (uint8_t)~mask;
-        }
-    }
-}
-
 // Spatial smoothing: 3-bin moving average on topY for a cleaner curve.
 // Only averages valid (non-SKIP) neighbours.
 static void SmoothTopY(uint8_t *topY)
@@ -1787,7 +1729,15 @@ static bool SpectrumColumnAtOrAboveY(const uint8_t *topY, uint8_t x, uint8_t y)
 
 static uint8_t GetScanStepTextWidth()
 {
-    return (sprintf(NULL, "%u", GetScanStep() / 100) + 4) * 4; // "%u.%02uk", 4 px advance per char
+    uint32_t value = GetScanStep() / 100;
+    uint8_t digits = 1;
+
+    while (value >= 10u) {
+        value /= 10u;
+        digits++;
+    }
+
+    return (digits + 4u) * 4u; // "%u.%02uk", 4 px advance per char
 }
 
 static uint8_t GetBwTextWidth()
@@ -2056,7 +2006,6 @@ static void RenderSpectrum()
     uint8_t topY[128];
 
     BuildCurrentSpectrumTopY(topY);
-    DrawWaterfall();
     DrawTicks();
     DrawArrow(arrowX);
     DrawSpectrumCurve(topY);
@@ -2333,7 +2282,6 @@ static void FinalizeCompletedSweep()
     // Next full sweep starts from the opposite side to avoid directional bias.
     scanStartFromLeft = !scanStartFromLeft;
     newScanStart = true;
-    UpdateWaterfallHistory();
 }
 
 static void UpdateScan()
@@ -2612,8 +2560,6 @@ static void Tick()
 void APP_RunSpectrum()
 {
     settings.backlightState = gEeprom.BACKLIGHT_TIME == 0 ? false : true;
-    memset(waterfallHistory, 0, sizeof(waterfallHistory));
-    waterfallIndex = 0;
 
     // TX here coz it always? set to active VFO
     vfo = gEeprom.TX_VFO;

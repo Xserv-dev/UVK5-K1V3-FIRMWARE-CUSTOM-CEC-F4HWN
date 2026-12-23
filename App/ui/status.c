@@ -18,11 +18,11 @@
 
 #include "app/app.h"
 #include "app/chFrScanner.h"
-#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
-#include "app/rxtx_log.h"
-#endif
 #ifdef ENABLE_FMRADIO_EMBEDDED
     #include "app/fm.h"
+#endif
+#if defined(ENABLE_FEAT_F4HWN_APRS) && defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
+    #include "app/aprs.h"
 #endif
 #include "app/scanner.h"
 #include "bitmaps.h"
@@ -37,6 +37,7 @@
 #include "helper/battery.h"
 #include "misc.h"
 #include "settings.h"
+#include "system_py32f0xx.h"
 #include "ui/battery.h"
 #include "ui/helper.h"
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
@@ -47,16 +48,6 @@
 #endif
 #include "ui/ui.h"
 #include "ui/status.h"
-
-static void UI_PrintStatusText(const char *text, uint8_t x, uint8_t *line)
-{
-#ifdef ENABLE_FEAT_F4HWN
-    (void)line;
-    GUI_DisplaySmallest(text, x + 1u, 1u, true, true);
-#else
-    UI_PrintStringSmallBufferNormal(text, line + x);
-#endif
-}
 
 #ifdef ENABLE_FEAT_F4HWN_RX_TX_TIMER
 #ifndef ENABLE_FEAT_F4HWN_DEBUG
@@ -69,7 +60,7 @@ static void convertTime(uint8_t *line, uint8_t type)
 
     char str[6];
     sprintf(str, "%02u:%02u", m, s);
-    UI_PrintStatusText(str, 0u, line);
+    UI_PrintStringSmallBufferNormal(str, line);
 }
 #endif
 #endif
@@ -80,6 +71,18 @@ void UI_DrawStatusBattery(uint8_t *line, char *str)
 static __attribute__((always_inline)) inline void UI_DrawStatusBattery(uint8_t *line, char *str)
 #endif
 {
+#ifdef ENABLE_CEC
+    (void)line;
+    sprintf(str, "%02u%%", BATTERY_VoltsToPercent(gBatteryVoltageAverage));
+    GUI_DisplaySmallest(str,
+                        (uint8_t)(LCD_WIDTH - 1u - (strlen(str) * 4u - 2u)),
+                        1u, true, true);
+    return;
+#else
+    unsigned int x = LCD_WIDTH - sizeof(BITMAP_BatteryLevel1);
+
+    UI_DrawBattery(line + x, gBatteryDisplayLevel, gLowBatteryBlink);
+
     if (gSetting_battery_text == 1) {
         const uint16_t voltage = MIN(gBatteryVoltageAverage, 999);
         sprintf(str, "%u.%02u", voltage / 100, voltage % 100);
@@ -89,12 +92,9 @@ static __attribute__((always_inline)) inline void UI_DrawStatusBattery(uint8_t *
         return;
     }
 
-#ifdef ENABLE_FEAT_F4HWN
-    const uint8_t x = (uint8_t)(LCD_WIDTH - strlen(str) * 4u - 1u);
-#else
-    const uint8_t x = (uint8_t)(LCD_WIDTH - strlen(str) * 7u);
+    x -= 7 * strlen(str);
+    UI_PrintStringSmallBufferNormal(str, line + x);
 #endif
-    UI_PrintStatusText(str, x, line);
 }
 
 void UI_DisplayStatus()
@@ -112,34 +112,34 @@ void UI_DisplayStatus()
 
     char str[8] = "";
 
-#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
-    // The filter label reuses the leftmost slot (pixels 2..16) normally
-    // reserved by the config-bank and scan indicators; those two are skipped
-    // on the log screen so the rest of the bar keeps its usual layout.
-    const bool isRxTxLogScreen = gScreenToDisplay == DISPLAY_RXTX_LOG;
-    if (isRxTxLogScreen) {
-        const char *filter = RXTX_LOG_GetFilterName();
-        const uint8_t end = (filter[2] == 0) ? 10 : 14;
+#ifdef ENABLE_CEC
+    if (gScreenToDisplay == DISPLAY_MAIN) {
+        GUI_DisplaySmallest("CH", 2u, 1u, true, true);
+        GUI_DisplaySmallest(gSetting_set_ptt_session ? "OP" : "CL",
+                            22u, 1u, true, true);
+        GUI_DisplaySmallest("CECHWN", 50u, 1u, true, true);
+        sprintf(str, "%uMHz", (unsigned)(SystemCoreClock / 1000000u));
+        GUI_DisplaySmallest(str, 84u, 1u, true, true);
+        sprintf(str, "%02u%%", BATTERY_VoltsToPercent(gBatteryVoltageAverage));
+        GUI_DisplaySmallest(str, 112u, 1u, true, true);
 
-        GUI_DisplaySmallestInverse(filter, 2, 0, true, true, end);
+        if (gScreenToDisplay != DISPLAY_INVALID) {
+            for (uint8_t i = 0; i < LCD_WIDTH; i++)
+                line[i] = (uint8_t)~line[i];
+        }
+        ST7565_BlitStatusLine();
+        return;
     }
 #endif
 
 #if defined(ENABLE_FEAT_F4HWN_RX_TX_TIMER) && !defined(ENABLE_FEAT_F4HWN_DEBUG)
     bool isTransmit = gCurrentFunction == FUNCTION_TRANSMIT;
-#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
-    if (!isRxTxLogScreen && gSetting_set_tmr && (isTransmit || FUNCTION_IsRx())) {
-#else
     if (gSetting_set_tmr && (isTransmit || FUNCTION_IsRx())) {
-#endif
         convertTime(line, !isTransmit);
         x += 35u;
     } else {
 #endif
 
-#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
-    if (!isRxTxLogScreen)
-#endif
     {
 #ifdef ENABLE_NOAA
         // NOAA indicator
@@ -153,10 +153,6 @@ void UI_DisplayStatus()
             const uint8_t bank = MB_GetActiveBank();
 
             if (bank < MB_BANK_COUNT) {
-#ifdef ENABLE_FEAT_F4HWN
-                char bankLabel[3] = {'C', bank == 0u ? 'M' : (char)('0' + bank), '\0'};
-                UI_PrintStatusText(bankLabel, (uint8_t)x, line);
-#else
                 FW_ASSETS_COPY(line + x, gFontConfigBank[0]);
                 if (bank == 0u) {
                     FW_ASSETS_COPY(line + x + sizeof(gFontConfigBank[0]),
@@ -164,19 +160,14 @@ void UI_DisplayStatus()
                 } else {
                     str[0] = (char)('0' + bank);
                     str[1] = '\0';
-                    UI_PrintStatusText(str, (uint8_t)(x + 6u), line);
+                    UI_PrintStringSmallBufferNormal(str, line + x + 6u);
                 }
-#endif
             }
         }
 #else
         // Power Save indicator
         if (gCurrentFunction == FUNCTION_POWER_SAVE) {
-#ifdef ENABLE_FEAT_F4HWN
-            UI_PrintStatusText("PS", (uint8_t)x, line);
-#else
             FW_ASSETS_COPY(line + x, gFontPowerSave);
-#endif
         }
 #endif
     }
@@ -192,11 +183,7 @@ void UI_DisplayStatus()
     else
 #endif
     { // SCAN indicator
-        if ((gScanStateDir != SCAN_OFF || SCANNER_IsScanning())
-#ifdef ENABLE_FEAT_F4HWN_RXTX_LOG
-            && !isRxTxLogScreen
-#endif
-        ) {
+        if (gScanStateDir != SCAN_OFF || SCANNER_IsScanning()) {
             if (IS_MR_CHANNEL(gNextMrChannel) && !SCANNER_IsScanning()) { // channel mode
                 uint8_t end = 0;
 
@@ -257,7 +244,7 @@ void UI_DisplayStatus()
         // Only for debug
 
         sprintf(str, "%d", gDebug);
-        UI_PrintStatusText(str, (uint8_t)(x + 1u), line);
+        UI_PrintStringSmallBufferNormal(str, line + x + 1);
         x += 16;
     #else
         #ifdef ENABLE_VOICE
@@ -276,37 +263,6 @@ void UI_DisplayStatus()
                 size_t sSize = 0;
                 uint8_t sOff = 0;
 
-#ifdef ENABLE_FEAT_F4HWN
-                const char *modeText = NULL;
-                const uint8_t xb = gEeprom.CROSS_BAND_RX_TX != CROSS_BAND_OFF;
-
-#ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
-                if (gEeprom.MENU_LOCK) {
-                    modeText = "RO";
-                } else
-#endif
-                if (gEeprom.DUAL_WATCH != DUAL_WATCH_OFF) {
-                    if (gDualWatchActive) {
-#ifdef ENABLE_FEAT_F4HWN_FULL_WATCH
-                        if (gEeprom.DUAL_WATCH == DUAL_WATCH_FULL)
-                            modeText = xb ? "FW" : "FR";
-                        else
-#endif
-                            modeText = xb ? "DW" : "DR";
-                    } else {
-                        src = gFontHold;
-                        sOff = 1u;
-                        sSize = sizeof(gFontHold);
-                    }
-                } else {
-                    modeText = xb ? "XB" : "MO";
-                }
-
-                if (modeText != NULL)
-                    UI_PrintStatusText(modeText, (uint8_t)(x - 1u), line);
-                else if (src != NULL)
-                    FW_ASSETS_Read(src, modeLine + sOff, sSize);
-#else
                 #ifdef ENABLE_FEAT_F4HWN_RESCUE_OPS
                     if (gEeprom.MENU_LOCK) {
                         src = gFontRO;
@@ -339,7 +295,6 @@ void UI_DisplayStatus()
 
                 if (src != NULL)
                     FW_ASSETS_Read(src, modeLine + sOff, sSize);
-#endif
             }
         }
         x += 17u;
@@ -361,13 +316,16 @@ void UI_DisplayStatus()
 #ifdef ENABLE_FEAT_F4HWN
     // PTT indicator
     if(!gAirCopyBootMode) {
-        UI_PrintStatusText(gSetting_set_ptt_session ? "OP" : "CL",
-                           (uint8_t)(x - 13u), line);
 #ifdef ENABLE_CEC
-        if (gScreenToDisplay == DISPLAY_MAIN)
-            UI_PrintStatusText("CECHWN", (uint8_t)(x + 4u), line);
-        x1 = x + 34u;
+        GUI_DisplaySmallest(gSetting_set_ptt_session ? "OP" : "CL",
+                            (uint8_t)x, 1u, true, true);
+        x1 = x + 8u;
 #else
+        const void *src = gSetting_set_ptt_session
+                        ? (const void *)gFontPttOnePush
+                        : (const void *)gFontPttClassic;
+
+        FW_ASSETS_Read(src, line + x, sizeof(gFontPttClassic));
         x1 = x + sizeof(gFontPttClassic) + 1u;
 #endif
     }
@@ -415,6 +373,28 @@ void UI_DisplayStatus()
         size = sizeof(BITMAP_USB_C);
     }
     #endif
+    #if defined(ENABLE_FEAT_F4HWN_APRS) && defined(ENABLE_FEAT_F4HWN_OVERLAY_APPS)
+    else {
+        // APRS frames received since APRS RX was last open and still in the
+        // log, last in priority, or "M" for an unread direct message:
+        // a capsule as wide as the F icon (x + 1 to x + 9), the count centred
+        // in the smallest font (3 px a digit, 1 px between: 3 or 7 px).
+        const uint8_t messages = APRS_MessageUnread();
+        const uint8_t unread = APRS_Unread();
+        if (messages || unread) {
+            if (messages)
+                strcpy(str, "M");
+            else
+                sprintf(str, "%u", unread);
+            const uint8_t w = (uint8_t)(4u * strlen(str) - 1u);
+            GUI_DisplaySmallest(str, (uint8_t)(x + 1u + (9u - w) / 2u), 1, true, true);
+            line[x + 1u] ^= 0x3E;
+            for (unsigned int i = x + 2u; i < x + 9u; i++)
+                line[i] ^= 0x7F;
+            line[x + 9u] ^= 0x3E;
+        }
+    }
+    #endif
 
     // Perform the memcpy if a source was selected
     if (src) {
@@ -440,16 +420,16 @@ void UI_DisplayStatus()
 
         // Clear through the last pixel of the three-letter receiver-mode bitmap.
         memset(line, 0, 36u);
-        GUI_DisplaySmallest(text, 2, 1, true, true);
+        GUI_DisplaySmallestInverse(text, 2, 0, true, true, (uint8_t)(2u + n * 4u));
     }
 #endif
+
+    // **************
 
     if (gScreenToDisplay != DISPLAY_INVALID) {
         for (uint8_t x = 0; x < LCD_WIDTH; x++)
             line[x] = (uint8_t)~line[x];
     }
-
-    // **************
 
     ST7565_BlitStatusLine();
 }

@@ -21,6 +21,7 @@ enable_language(C ASM)
 
 option(DEV "Prepare the rolling Fusion development firmware" OFF)
 option(ENABLE_CEC "Build the KD8CEC feature set" OFF)
+option(ENABLE_CEC_CWTX_EXPERT "Enable the CEC expert CW keyer" ON)
 
 find_package(Git QUIET)
 set(BUILD_COMMIT "unknown")
@@ -116,13 +117,10 @@ target_compile_definitions(${EXE_NAME} PRIVATE $<$<CONFIG:Debug>:DEBUG>)
 target_link_libraries(${EXE_NAME} ${TOOLCHAIN_LINK_LIBRARIES})
 
 if(ENABLE_LTO)
-    if(CMAKE_HOST_WIN32)
-        set(F4HWN_LTO_FLAG -flto)
-    else()
-        set(F4HWN_LTO_FLAG -flto=auto)
-    endif()
-    target_compile_options(${EXE_NAME} PRIVATE ${F4HWN_LTO_FLAG})
-    target_link_options(${EXE_NAME} PRIVATE ${F4HWN_LTO_FLAG})
+    # LTO runs at link time: the link step needs -flto too, or GCC falls back
+    # to an implicit, serial LTO driven by the link-line options only.
+    target_compile_options(${EXE_NAME} PRIVATE -flto=auto)
+    target_link_options(${EXE_NAME} PRIVATE -flto=auto)
     # The multiboot RAM stub must stay a plain object: check_mb_ramfunc.cmake
     # inspects its .MBRamFunc input section in the map, and LTO would merge
     # it into an ltrans unit.

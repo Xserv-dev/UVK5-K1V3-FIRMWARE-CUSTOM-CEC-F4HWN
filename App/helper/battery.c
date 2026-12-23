@@ -209,6 +209,9 @@ void BATTERY_GetReadings(const bool bDisplayBatteryLevel)
         else
         {
             gLowBattery = false;
+
+            if (bDisplayBatteryLevel)
+                UI_DisplayBattery(gBatteryDisplayLevel, gLowBatteryBlink);
         }
 
         if(!gLowBatteryConfirmed)

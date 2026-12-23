@@ -165,14 +165,25 @@ void FUNCTION_Transmit()
 
     GUI_DisplayScreen();
 
-    RADIO_SetTxParameters();
+    if (gCurrentVfo->Modulation == MODULATION_CW) {
+        // Holding PTT keys an unmodulated carrier; releasing it returns to RX.
+        RADIO_PrepareTx();
+        SYSTEM_DelayMs(25);
+        BK4819_WriteRegister(0x40, 0);
+        BK4819_ExitSubAu();
+        BK4819_ToggleGpioOut(BK4819_GPIO1_PIN29_PA_ENABLE, true);
+    } else {
+        RADIO_SetTxParameters();
+    }
 
     // turn the RED LED on
     BK4819_ToggleGpioOut(BK4819_GPIO5_PIN1_RED, true);
 
-    DTMF_Reply();
+    if (gCurrentVfo->Modulation != MODULATION_CW)
+        DTMF_Reply();
 
-    if (gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO)
+    if (gCurrentVfo->Modulation != MODULATION_CW &&
+        gCurrentVfo->DTMF_PTT_ID_TX_MODE == PTT_ID_APOLLO)
         BK4819_PlaySingleTone(2525, 250, 0, gEeprom.DTMF_SIDE_TONE);
 
 #ifdef ENABLE_TX1750

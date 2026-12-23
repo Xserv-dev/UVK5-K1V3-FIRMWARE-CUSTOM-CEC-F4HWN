@@ -28,14 +28,14 @@ echo Building CECHWN...
 cmake --build --preset CECHWN --parallel
 if errorlevel 1 goto build_failed
 
+echo.
+echo Build successful:
+echo %~dp0build\CECHWN\f4hwn.cechwn.bin
+
 if not exist "build\CECHWN\f4hwn.cechwn.bin" (
     echo ERROR: Build completed but the expected firmware image was not generated.
     exit /b 1
 )
-
-echo.
-echo Build successful:
-echo %~dp0build\CECHWN\f4hwn.cechwn.bin
 exit /b 0
 
 :build_failed

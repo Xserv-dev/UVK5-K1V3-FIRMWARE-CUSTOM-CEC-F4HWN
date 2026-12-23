@@ -47,6 +47,11 @@
 // Full array stays in EEPROM, cache holds ~10 most-used channels
 #define MR_CHANNELS_CACHE_SIZE 10
 
+enum {
+    SYSTEM_CLOCK_16MHZ = 0,
+    SYSTEM_CLOCK_48MHZ,
+    SYSTEM_CLOCK_72MHZ
+};
 
 #define IS_MR_CHANNEL(x)       ((x) >= MR_CHANNEL_FIRST && (x) <= MR_CHANNEL_LAST)
 #define IS_FREQ_CHANNEL(x)     ((x) >= FREQ_CHANNEL_FIRST && (x) <= FREQ_CHANNEL_LAST)
@@ -160,6 +165,7 @@ extern bool                  gSetting_500TX;
 extern bool                  gSetting_350EN;
 extern uint8_t               gSetting_F_LOCK;
 extern bool                  gSetting_ScrambleEnable;
+extern uint8_t               gSetting_set_cw_step;
 
 extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
 
@@ -173,6 +179,7 @@ extern enum BacklightOnRxTx_t gSetting_backlight_on_tx_rx;
 #endif
 
 #ifdef ENABLE_FEAT_F4HWN
+    extern uint8_t            gSetting_set_clk;
     // Keypad lock scope. Values are BOTH a bitmask (ACTIONS/PTT bits tested
     // individually) AND a contiguous 0..3 menu index: the order must stay
     // aligned with gSubMenu_SET_LCK[] and any new entry must keep the range

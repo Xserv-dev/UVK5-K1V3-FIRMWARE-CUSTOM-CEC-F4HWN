@@ -50,12 +50,13 @@ VfoState_t     VfoState[2];
 const char gModulationStr[MODULATION_UKNOWN][4] = {
     [MODULATION_FM]="FM",
     [MODULATION_AM]="AM",
-    [MODULATION_USB]="USB",
+    [MODULATION_USB]="SSB",
 
 #ifdef ENABLE_BYP_RAW_DEMODULATORS
     [MODULATION_BYP]="BYP",
-    [MODULATION_RAW]="RAW"
+    [MODULATION_RAW]="RAW",
 #endif
+    [MODULATION_CW]="CW"
 };
 
 #ifdef ENABLE_FEAT_F4HWN_AUDIO
@@ -852,6 +853,7 @@ void RADIO_SetupRegisters(bool switchToForeground)
     #else
         Frequency = gRxVfo->pRX->Frequency;
     #endif
+    Frequency = RADIO_GetRxTuneFrequency(Frequency, gRxVfo->Modulation);
     BK4819_SetFrequency(Frequency);
 
     // Keep the demodulator in sync when retuning without entering RX audio.
@@ -1099,8 +1101,18 @@ bool RADIO_IsRxCompanderOn(const VFO_Info_t *pInfo)
     return pInfo->Modulation == MODULATION_FM && pInfo->Compander >= 2;
 }
 
+uint32_t RADIO_GetRxTuneFrequency(uint32_t frequency, ModulationMode_t modulation)
+{
+    const uint32_t cwTone = 300u + 100u * gSetting_set_cw_step;
+    if (modulation == MODULATION_CW && frequency > cwTone)
+        frequency -= cwTone;
+    return frequency;
+}
+
 void RADIO_SetModulation(ModulationMode_t modulation)
 {
+    const bool usesBaseband = modulation == MODULATION_USB || modulation == MODULATION_CW;
+
     #ifdef ENABLE_BYP_RAW_DEMODULATORS
     if (modulation == MODULATION_BYP || modulation == MODULATION_RAW) {
         uint16_t reg_3d_val = 0x0000;
@@ -1135,6 +1147,7 @@ void RADIO_SetModulation(ModulationMode_t modulation)
             mod = BK4819_AF_FM; // AM no longer needs special AF setting
             break;
         case MODULATION_USB:
+        case MODULATION_CW:
             mod = BK4819_AF_BASEBAND2;
             break;
 
@@ -1172,6 +1185,7 @@ void RADIO_SetModulation(ModulationMode_t modulation)
         }
 
         case MODULATION_USB:
+        case MODULATION_CW:
         case MODULATION_FM:
         default:
         {
@@ -1182,7 +1196,7 @@ void RADIO_SetModulation(ModulationMode_t modulation)
             BK4819_WriteRegister(0x2f, 0x9890);
 
             #ifdef ENABLE_FEAT_F4HWN_AUDIO
-                if (modulation == MODULATION_USB)
+                if (usesBaseband)
                     AUDIO_ApplyUSBProfile();
                 else
                     AUDIO_ApplyFMProfile(gSetting_set_audio_fm);
@@ -1204,7 +1218,7 @@ void RADIO_SetModulation(ModulationMode_t modulation)
     #endif
 
     BK4819_SetRegValue(afDacGainRegSpec, 0xF);
-    BK4819_WriteRegister(BK4819_REG_3D, modulation == MODULATION_USB ? 0 : 0x2AAB);
+    BK4819_WriteRegister(BK4819_REG_3D, usesBaseband ? 0 : 0x2AAB);
     BK4819_SetRegValue(afcDisableRegSpec, modulation != MODULATION_FM);
 
     RADIO_SetupAGC(modulation == MODULATION_AM, false);
@@ -1297,8 +1311,9 @@ void RADIO_PrepareTX(void)
         State = VFO_STATE_TX_DISABLE;
     }
 #endif
-    else if (gCurrentVfo->Modulation != MODULATION_FM) {
-        // AM and other non-FM modes are receive-only.
+    else if (gCurrentVfo->Modulation != MODULATION_FM &&
+             gCurrentVfo->Modulation != MODULATION_CW) {
+        // AM and SSB are receive-only.
         State = VFO_STATE_TX_DISABLE;
     }
 
@@ -1395,20 +1410,23 @@ void RADIO_SendCssTail(void)
 
 void RADIO_SendEndOfTransmission(void)
 {
-    BK4819_FilterBandwidth_t Bandwidth = gCurrentVfo->CHANNEL_BANDWIDTH;
+    if (gCurrentVfo->Modulation != MODULATION_CW) {
+        BK4819_FilterBandwidth_t Bandwidth = gCurrentVfo->CHANNEL_BANDWIDTH;
 
-    #ifdef ENABLE_FEAT_F4HWN_NARROWER
-        if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
-        {
-            Bandwidth = BK4819_FILTER_BW_NARROWER;
-        }
-    #endif
+        #ifdef ENABLE_FEAT_F4HWN_NARROWER
+            if(Bandwidth == BK4819_FILTER_BW_NARROW && gSetting_set_nfm == 1)
+            {
+                Bandwidth = BK4819_FILTER_BW_NARROWER;
+            }
+        #endif
 
-    BK4819_PlayRoger(Bandwidth);
-    DTMF_SendEndOfTransmission();
+        BK4819_PlayRoger(Bandwidth);
+        DTMF_SendEndOfTransmission();
 
-    // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash
-    RADIO_SendCssTail();
+        // send the CTCSS/DCS tail tone - allows the receivers to mute the usual FM squelch tail/crash
+        RADIO_SendCssTail();
+    }
+
     RADIO_SetupRegisters(false);
 }
 
