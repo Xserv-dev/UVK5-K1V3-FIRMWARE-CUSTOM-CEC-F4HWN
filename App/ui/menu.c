@@ -78,23 +78,13 @@ static const char gBatCalLabel[][4] FW_ASSET =
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
 static const char gSetFntLabels[][24] FW_ASSET =
 {
-    "NORMAL / TERMINUS",
-    "NORMAL / ALT",
-    "NORMAL / 7 SEGMENT",
-    "NORMAL / ORIGINAL",
-    "CAPS / TERMINUS",
-    "CAPS / ALT",
-    "CAPS / 7 SEGMENT",
-    "CAPS / ORIGINAL",
-    "BLOCK / TERMINUS",
-    "BLOCK / ALT",
-    "BLOCK / 7 SEGMENT",
     "BLOCK / ORIGINAL",
     "MINECRAFT",
     "FONT 14"
 };
-_Static_assert(ARRAY_SIZE(gSetFntLabels) == FONT_VARIANT_COUNT,
-               "one SetFnt label per font variant");
+_Static_assert(ARRAY_SIZE(gSetFntLabels) ==
+               FONT_VARIANT_COUNT - FONT_VARIANT_FIRST,
+               "one SetFnt label per supported font variant");
 #endif
 
 const char gSubMenu_TXP[][6] FW_ASSET =
@@ -479,6 +469,18 @@ uint8_t UI_MENU_GetViewPos(uint8_t id)
     return gMenuCursor;
 }
 
+#ifdef ENABLE_FEAT_F4HWN_INV
+static void UI_MENU_CompensateDisplayInversion(void)
+{
+    if (!gSetting_set_inv)
+        return;
+
+    uint8_t *buffer = (uint8_t *)gFrameBuffer;
+    for (size_t i = 0; i < sizeof(gFrameBuffer); i++)
+        buffer[i] = (uint8_t)~buffer[i];
+}
+#endif
+
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
 // --- Etape 2a : donnee du classement par categorie (cible Fusion) ---
 // Chaque liste = les menu_id d'une categorie, DANS l'ordre d'affichage voulu
@@ -641,18 +643,6 @@ void UI_MENU_BuildCategoryScreen(void)
 }
 
 // Rendu de l'ecran des categories (niveau 1).
-#ifdef ENABLE_FEAT_F4HWN_INV
-static void UI_MENU_CompensateDisplayInversion(void)
-{
-    if (!gSetting_set_inv)
-        return;
-
-    uint8_t *buffer = (uint8_t *)gFrameBuffer;
-    for (size_t i = 0; i < sizeof(gFrameBuffer); i++)
-        buffer[i] = (uint8_t)~buffer[i];
-}
-#endif
-
 static void UI_MENU_DrawCategories(void)
 {
     char str[16];
@@ -2043,7 +2033,7 @@ void UI_DisplayMenu(void)
                             FONT_GetSmallFont(font, false));
         UI_DisplayFrequencyWithFont("01234", 55, 4, false, font);
 
-        FW_ASSETS_STRCPY(String, gSetFntLabels, font);
+        FW_ASSETS_STRCPY(String, gSetFntLabels, font - FONT_VARIANT_FIRST);
         const uint8_t badge_w = (uint8_t)(strlen(String) * 4u + 3u);
         const uint8_t badge_x = (uint8_t)(menu_item_x1 +
             (menu_item_x2 - menu_item_x1 + 1u - badge_w) / 2u);
