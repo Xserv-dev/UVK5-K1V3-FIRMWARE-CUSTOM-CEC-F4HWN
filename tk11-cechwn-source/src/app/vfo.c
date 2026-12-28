@@ -426,6 +426,17 @@ static void draw_rssi_bar(uint8_t vfo, uint8_t y) {
     FillRect(2 + i * 3, y, 2, 6, C_FILL);
 }
 
+static const char *vfo_band_indicator(const Vfo *v) {
+  static const char *const labels[RF_COUNT] = {
+      "F1", "F2", "F3", "F4", "F5", "F6", "F7",
+  };
+  if (v->filter >= RF_COUNT)
+    return "?";
+  if (v->filter == RF_800 && v->f10 >= 1000u * MHZ)
+    return "F7+";
+  return labels[v->filter];
+}
+
 /* CECHWN's two-row VFO layout uses a left receiver marker, large frequency,
  * and a compact modulation/step/bandwidth line. */
 static void draw_vfo_block(uint8_t i, uint8_t top) {
@@ -438,12 +449,11 @@ static void draw_vfo_block(uint8_t i, uint8_t top) {
   uint8_t fp3 = f % 100;
 
   if (act) {
-    FillRect(0, top, 24, 7, C_FILL);
-    PrintSmallEx(2, (uint8_t)(top + 6), POS_L, C_CLEAR, "VFO %c",
-                 i ? 'B' : 'A');
-  } else {
-    PrintSmallEx(2, (uint8_t)(top + 6), POS_L, C_FILL, "VFO %c",
-                 i ? 'B' : 'A');
+    static const uint8_t triangle_width[7] = {1, 2, 3, 4, 3, 2, 1};
+    for (uint8_t row = 0; row < ARRAY_SIZE(triangle_width); row++)
+      FillRect(2, (int16_t)(top + row), triangle_width[row], 1, C_FILL);
+    PrintSmallEx(10, (uint8_t)(top + 6), POS_L, C_FILL, "%s",
+                 vfo_band_indicator(v));
   }
 
   if (s_edit && act) {

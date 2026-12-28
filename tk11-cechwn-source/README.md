@@ -12,16 +12,28 @@ mode. Those SI4735-only features are intentionally excluded from this target.
 
 ## Build
 
-From the repository root with CMake, Ninja, and `arm-none-eabi-gcc` installed:
+The firmware project is self-contained in this folder: its CMake configuration,
+ARM toolchain configuration, linker scripts, CMSIS headers, driver library, and
+firmware sources are all included. Install CMake 3.22 or newer, Ninja, and the
+GNU Arm Embedded Toolchain (`arm-none-eabi-gcc`, `arm-none-eabi-objcopy`, and
+`arm-none-eabi-size`) and make them available on `PATH`.
+
+Run the matching build script from this folder (or invoke it by its full path):
 
 ```powershell
-cmake -S tk11-cechwn-source -B build/tk11-cechwn-source -G Ninja
-cmake --build build/tk11-cechwn-source
+.\buildfirmware.bat
 ```
 
-The output image is `build/tk11-cechwn-source/tk11-cechwn.bin`. It is only a
-build artifact; use a TK11-compatible flashing method and verify the image
-before flashing physical hardware.
+```sh
+sh ./buildfirmware.sh
+```
+
+You can also configure and build manually with `cmake -S . -B build -G Ninja`
+followed by `cmake --build build`.
+All generated CMake files and build artifacts stay under this folder's `build`
+directory. The output image is `build/tk11-cechwn.bin`. It is only a build
+artifact; use a TK11-compatible flashing method and verify the image before
+flashing physical hardware.
 
 ## Port status
 
@@ -33,6 +45,8 @@ navigation, and drivers are retained. The `CECHWN tools` submenu launches the
 base's TK11-native spectrum analyzer, HF scan, multi-band scan, panorama,
 frequency counter, findings list, and receive-only SSTV/APRS decoders; these
 feature screens retain their TK11-native layouts.
+The VFO rows show a right-pointing marker on the active VFO and its selected
+filter as F1-F7 (F7+ above 1 GHz).
 
 On the VFO screen, press `#` to arm the function modifier (`F` appears before
 `CECHWN`), then press `*` to open the Apps menu. It launches the TK11-native
