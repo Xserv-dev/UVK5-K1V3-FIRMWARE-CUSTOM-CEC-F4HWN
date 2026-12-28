@@ -469,6 +469,18 @@ uint8_t UI_MENU_GetViewPos(uint8_t id)
     return gMenuCursor;
 }
 
+#ifdef ENABLE_FEAT_F4HWN_INV
+static void UI_MENU_CompensateDisplayInversion(void)
+{
+    if (!gSetting_set_inv)
+        return;
+
+    uint8_t *buffer = (uint8_t *)gFrameBuffer;
+    for (size_t i = 0; i < sizeof(gFrameBuffer); i++)
+        buffer[i] = (uint8_t)~buffer[i];
+}
+#endif
+
 #ifdef ENABLE_FEAT_F4HWN_MENU_CAT
 // --- Etape 2a : donnee du classement par categorie (cible Fusion) ---
 // Chaque liste = les menu_id d'une categorie, DANS l'ordre d'affichage voulu
@@ -631,18 +643,6 @@ void UI_MENU_BuildCategoryScreen(void)
 }
 
 // Rendu de l'ecran des categories (niveau 1).
-#ifdef ENABLE_FEAT_F4HWN_INV
-static void UI_MENU_CompensateDisplayInversion(void)
-{
-    if (!gSetting_set_inv)
-        return;
-
-    uint8_t *buffer = (uint8_t *)gFrameBuffer;
-    for (size_t i = 0; i < sizeof(gFrameBuffer); i++)
-        buffer[i] = (uint8_t)~buffer[i];
-}
-#endif
-
 static void UI_MENU_DrawCategories(void)
 {
     char str[16];

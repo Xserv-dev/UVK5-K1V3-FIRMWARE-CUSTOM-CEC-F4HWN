@@ -31,11 +31,11 @@ LEAF_ENTRY_SIZE=12                  # sizeof(app_leaf_t)
 LEAF_MAX=64                         # APP_LEAF_MAX: leaves per paged app
 ASSET_MAX=3840                      # APP_ASSET_MAX: assets in the header page
 APP_VMA=${APP_VMA:-0x20000280}      # pinned overlay VMA (Core/py32f071xb.ld)
-# Test helpers remain available as explicit targets, but are not built by the
-# default/All selection. APRS.app supersedes the four former standalone APRS
-# screens: keep their sources, but do not expose them through compile-app.sh.
-ALL_EXCLUDED_APPS=(handoffa handoffb vfotest)
-HIDDEN_APPS=(aprsrx aprstx aprsedit aprsdigi)
+# Test helpers and the legacy standalone APRS RX/DIGI screens remain available
+# as explicit targets, but are not built by the default/All selection.
+# APRS TX and Edit also build explicitly for editions without resident APRS.
+ALL_EXCLUDED_APPS=(handoffa handoffb vfotest aprstx aprsedit aprsrx-standalone)
+HIDDEN_APPS=(aprsrx aprsdigi)
 
 cd "$(dirname "$0")"
 

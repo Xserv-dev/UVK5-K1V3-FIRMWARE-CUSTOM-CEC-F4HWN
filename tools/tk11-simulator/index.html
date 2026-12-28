@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="dark">
+  <title>Quansheng TK11 Firmware Emulator</title>
+  <link rel="stylesheet" href="style.css">
+  <script defer src="app.js"></script>
+</head>
+<body>
+  <main class="shell">
+    <header class="hero">
+      <div>
+        <p class="eyebrow">Local AP8048 / Cortex-M3 emulation</p>
+        <h1>Quansheng TK11 Emulator</h1>
+        <p class="lede">Load a TK11 application image, execute its firmware, and interact with a virtual front panel.</p>
+      </div>
+      <div id="status" class="status" role="status">CONNECTING</div>
+    </header>
+
+    <section class="notice" aria-label="Emulation scope">
+      <strong>Virtual device only</strong>
+      <span>Firmware runs on an emulated Cortex-M3. AP8048 peripherals and the BK4819 radio are modeled; RF transmission, audio, and physical hardware are not simulated.</span>
+    </section>
+
+    <div class="workspace">
+      <section class="panel controls">
+        <div>
+          <p class="eyebrow">Firmware</p>
+          <h2>Load and boot an image</h2>
+          <p>Select a raw application <code>.bin</code>. It is loaded into virtual flash and stays on this computer.</p>
+        </div>
+
+        <label id="dropZone" class="drop-zone" for="firmwareFile">
+          <span class="upload-mark" aria-hidden="true">+</span>
+          <span><strong>Choose a BIN file</strong> or drop it here</span>
+          <small>Only load firmware you trust.</small>
+          <input id="firmwareFile" type="file" accept=".bin,application/octet-stream">
+        </label>
+
+        <div class="file-info" aria-live="polite">
+          <div><span>Image</span><strong id="fileName">No image loaded</strong></div>
+          <div><span>Size</span><strong id="fileSize">—</strong></div>
+        </div>
+
+        <div class="actions">
+          <button id="flashButton" class="primary" type="button" disabled>Flash virtual device</button>
+          <button id="bootButton" type="button" disabled>Boot</button>
+          <button id="powerCycleButton" class="quiet" type="button" disabled>Power-cycle</button>
+        </div>
+        <p id="message" class="message" role="status">Start the local emulator server, then load a BIN image.</p>
+      </section>
+
+      <section class="panel device-panel" aria-label="Emulated TK11 front panel">
+        <div class="section-heading">
+          <div>
+            <p class="eyebrow">Live firmware output</p>
+            <h2>TK11 front panel</h2>
+          </div>
+          <span id="displayState" class="sim-tag">LCD OFF</span>
+        </div>
+
+        <div class="device-layout">
+          <div class="lcd-frame">
+            <canvas id="deviceDisplay" class="lcd-canvas" width="128" height="64" role="img" aria-label="Live 128 by 64 TK11 LCD framebuffer"></canvas>
+            <div class="device-readouts">
+              <div><span>VFO A</span><strong id="frequencyA">—</strong></div>
+              <div><span>VFO B</span><strong id="frequencyB">—</strong></div>
+            </div>
+          </div>
+          <div class="device-indicators" aria-label="Virtual device indicators">
+            <span><i id="backlightIndicator"></i> LCD light</span>
+            <span><i id="rxIndicator"></i> RX</span>
+            <span><i id="torchIndicator"></i> Torch</span>
+            <small id="cpuState">CPU HALTED</small>
+          </div>
+        </div>
+
+        <div class="keypad" aria-label="Virtual TK11 controls">
+          <button type="button" data-key="MENU">MENU</button>
+          <button type="button" data-key="V/M">V/M</button>
+          <button type="button" data-key="A/B">A/B</button>
+          <button type="button" data-key="BAND">BAND</button>
+          <button type="button" data-key="LEFT">◀</button>
+          <button type="button" data-key="RIGHT">▶</button>
+          <button type="button" data-key="1">1</button>
+          <button type="button" data-key="2">2</button>
+          <button type="button" data-key="3">3</button>
+          <button type="button" data-key="4">4</button>
+          <button type="button" data-key="5">5</button>
+          <button type="button" data-key="6">6</button>
+          <button type="button" data-key="7">7</button>
+          <button type="button" data-key="8">8</button>
+          <button type="button" data-key="9">9</button>
+          <button type="button" data-key="EXIT">EXIT</button>
+          <button type="button" data-key="*">*</button>
+          <button type="button" data-key="0">0</button>
+          <button type="button" data-key="#">#</button>
+          <button type="button" data-key="SIDE1" class="side-key">SIDE1</button>
+          <button type="button" data-key="SIDE2" class="side-key">SIDE2</button>
+          <button type="button" data-key="PTT1" class="ptt-key">PTT1</button>
+          <button type="button" data-key="PTT2" class="ptt-key">PTT2</button>
+        </div>
+        <p class="device-caption">Hold a button to inject its input into the running firmware.</p>
+      </section>
+    </div>
+
+    <section class="panel details-panel">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">Emulator status</p>
+          <h2>Virtual hardware</h2>
+        </div>
+        <span class="muted">No radio or USB connection</span>
+      </div>
+      <div class="hardware-grid">
+        <div><span>Processor</span><strong>AP8048 · Cortex-M3</strong></div>
+        <div><span>Display</span><strong>ST7565 · 128 × 64</strong></div>
+        <div><span>Radio IC model</span><strong>BK4819 register bus</strong></div>
+        <div><span>RF / audio</span><strong>Not emulated</strong></div>
+      </div>
+    </section>
+
+    <footer>Served by the local Python emulator at 127.0.0.1. Firmware is never written to a physical radio.</footer>
+  </main>
+</body>
+</html>

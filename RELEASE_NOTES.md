@@ -3,6 +3,16 @@
 ## v8.1
 
 - Bumped the CECHWN firmware version to v8.1.
+- Made the F4HWN Spectrum to an Overlay flashable app since   space got narrow
+- Added standalone APRS TX and APRS Edit overlay apps for manual APRS beacons.
+- Added a standalone APRS RX decoder overlay for live reception without the
+  resident APRS feature.
+- Enabled resident APRS and restored menu-category navigation in CECHWN.
+  Disabled the built-in QR-code menu, external-flash dump/restore and resident
+  spectrum analyzer, Sleep and resume-state restoration to fit internal flash;
+  the Spectrum overlay app remains available.
+- Moved the CEC delay timer to TIM16 so resident APRS can reserve TIM14 for
+  9.6 kHz audio sampling.
 
 ## v8.0.0
 

@@ -254,6 +254,24 @@ static uint8_t *page(unsigned pg){
     return pg?A->fb[pg-1u]:A->status_line;
 }
 
+static void fallbackLogo(void){
+    static const uint8_t glyphs[6][7]={
+        {14,17,16,16,16,17,14}, {31,16,16,30,16,16,31},
+        {14,17,16,16,16,17,14}, {17,17,17,31,17,17,17},
+        {17,17,17,21,21,21,10}, {17,25,21,19,17,17,17}
+    };
+    const app_api_t *A=g.A;
+    memset(A->status_line,0,128u);
+    memset(A->fb,0,896u);
+    for(unsigned i=0;i<6u;i++)
+        for(unsigned y=0;y<7u;y++)
+            for(unsigned x=0;x<5u;x++)
+                if(glyphs[i][y]&(1u<<(4u-x))){
+                    unsigned px=46u+i*6u+x, py=28u+y;
+                    page(py>>3)[px]|=(uint8_t)(1u<<(py&7u));
+                }
+}
+
 /* ---- the resident absolute cycle clock (10 ms tick + SysTick phase): a
  * blocking service (a full LCD blit is ~11 ms: SPI at 750 kHz) cannot lose a
  * period. Wraps every 89 s: compare with a signed difference. ---- */
@@ -274,10 +292,12 @@ static void send(void){
     mode_t md;
     if(A->tx_state()){ g.status=ST_DENIED; return; }
     A->asset_read((uint16_t)(MODES+g.txMode*MODE_SIZE),&md,MODE_SIZE);
-    /* the logo on the LCD, as UI_LoadLogo: page 0 to the status line, 1-7 to
-     * the frame buffer; it is read back from there, row by row */
-    A->sys_storage_read(LOGO_ADDR,A->status_line,128);
-    A->sys_storage_read(LOGO_ADDR+128u,A->fb[0],896);
+    /* Read the radio's boot logo when the firmware exposes sysinfo; editions
+     * without that optional capability send the built-in CECHWN mark. */
+    if(A->sys_storage_read){
+        A->sys_storage_read(LOGO_ADDR,A->status_line,128);
+        A->sys_storage_read(LOGO_ADDR+128u,A->fb[0],896);
+    }else fallbackLogo();
     A->blit_status();
     A->blit_full();
     A->tx_set_params();                  /* carrier + PA on the TX VFO          */
