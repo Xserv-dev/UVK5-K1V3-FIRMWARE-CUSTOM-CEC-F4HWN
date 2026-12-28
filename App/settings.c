@@ -571,7 +571,8 @@ gEeprom.FreqChannel[1]   = IS_FREQ_CHANNEL(Data16[5]) ? Data16[5] : (FREQ_CHANNE
         gSetting_set_met = (tmp >> 2) & 0x01;
         gSetting_set_gui = (tmp >> 3) & 0x01;
 #ifdef ENABLE_FEAT_F4HWN_SET_FNT
-        gSetting_set_fnt = (Data[3] < FONT_VARIANT_COUNT)
+        gSetting_set_fnt = (Data[3] >= FONT_VARIANT_FIRST &&
+                            Data[3] < FONT_VARIANT_COUNT)
                          ? Data[3]
                          : FONT_VARIANT_DEFAULT;
 #endif

@@ -1,7 +1,7 @@
 # SSTV: send the boot logo, receive pictures (work in progress)
 
-Overlay app for the Labs firmware (needs the `sysinfo` capability for
-`sys_storage_read`). It receives **14 SSTV modes**, picked by the VIS: Robot
+Overlay app for the UV-K1 and UV-K5 V3 overlay-app firmware. It receives
+**14 SSTV modes**, picked by the VIS: Robot
 36 and 72, Martin M1 and M2, Scottie S1, S2 and DX, PD50, PD90, **PD120**,
 PD160, **PD180**, PD240 and PD290 (the ISS sends PD120 or PD180); it sends the
 boot logo in any of them (key 1).
@@ -11,7 +11,7 @@ boot logo in any of them (key 1).
 | Modes (`test/modes.py`, Dayton paper as MMSSTV / QSSTV / slowrx) | 14 modes; lengths = the published ones (PD120 126.1 s, Martin M1 114.3 s, ...) |
 | Model: TX schedule, radio channel, integer receiver (`test/model.py`) | **Done** (sweep below) |
 | TX sequence vs the PySSTV reference encoder (Robot36 class) | **Same** VIS and length (36.910 s); 0.8 % of the time differs, at pixel edges (128 vs 320 columns) |
-| Radio app (`sstv_app.c`) | v0.7; progressive reception writes one LCD page with the resident `blit_page` (API level 3, no K5Viewer frame) so K5Viewer cannot block audio sampling; v0.6 used an app-local SPI1 page writer for the same reason |
+| Radio app (`sstv_app.c`) | v0.9; works without the optional `sysinfo` capability: it sends the radio's boot logo when available and a built-in CECHWN mark otherwise; progressive reception writes one LCD page with the resident `blit_page` (API level 3, no K5Viewer frame) so K5Viewer cannot block audio sampling |
 | Last picture kept across launches | v0.4, **works on the radio** (2026-10-13): needs a firmware with `APP_FLAG_SAVE_SCREEN` (older firmware runs the app without keeping the picture). The loader copies the screen left at exit over the `PIC` asset block (the last 1024 B) and updates the asset CRC; an update of the app erases it |
 | Sync re-acquisition | v0.5 (2026-10-13, issue #647): **not tested on the radio**, not run in `emu.py` yet. The reporter's QSSTV WAV (Robot 72) through the model, sender clock 0.5 % and 1 % fast: lost at line 20 before, whole picture after. Model, 25 ms of black between the VIS and the first line: Robot 36 lost at line 21 before, 0 px wrong after (14 modes: 0 px, 17 px in PD50 / PD90) |
 | The built app in Unicorn (`test/emu.py`) vs the model | v0.5: REG_71 writes = the model's tones (Robot 36, Scottie S1, PD120); pictures identical pixel for pixel (Robot 36, Martin M1, Scottie S1, PD120). v0.6 and v0.7 still need a run here and radio validation |

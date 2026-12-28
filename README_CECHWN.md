@@ -1,0 +1,79 @@
+# CECHWN Firmware
+
+CECHWN is the F4HWN Fusion-based firmware edition for the UV-K1 and UV-K5 V3
+radios, with CEC's HF receiver features integrated. The current firmware
+version is **v8.1**. It is not intended for the UV-K5 V1.
+
+## Features
+
+- CEC HF mode, opened with `F` + `0`, with AM, LSB, USB and CW reception.
+- Fine HF tuning in 100 Hz steps and PTT-controlled scanning in 15 kHz steps.
+- CW receive tone selection from 300 to 1100 Hz with `SetCW`.
+- Normal-VFO demodulation selection (`SetDemo`) and selectable 16, 48 or
+  72 MHz CPU clock (`SetCLK`).
+- CECHWN status-bar and menu styling, plus the F4HWN overlay-app platform.
+- F4HWN Spectrum analyzer launched with `F` + `5` after installing its overlay
+  app. The resident analyzer is disabled to keep the firmware within the
+  radio's internal flash capacity.
+- SSTV receive and boot-logo transmission through the separately installed
+  SSTV overlay app. Without the optional system-info capability, it sends a
+  built-in CECHWN mark instead of reading the radio's custom boot logo.
+- Resident APRS reception, frame logging and APRS settings are enabled. Install
+  the unified APRS overlay app for RX, TX, messaging, editing and digipeating.
+- Menu-category navigation is enabled. To fit APRS, the preset disables the
+  built-in QR-code menu, raw external-flash dump/restore over UV Studio, and
+  the resident spectrum analyzer; the F4HWN Spectrum overlay app remains
+  available. It also disables F4HWN Sleep and resume-state restoration.
+
+See [RELEASE_NOTES.md](RELEASE_NOTES.md) for version history and details.
+
+## Build the firmware
+
+Build from the repository root with CMake and the ARM GNU toolchain available:
+
+```sh
+cmake --preset CECHWN
+cmake --build --preset CECHWN
+```
+
+The firmware image is written to:
+
+```text
+build/CECHWN/f4hwn.cechwn.bin
+```
+
+## Build and install overlay apps
+
+Spectrum, SSTV and the unified APRS app are separately installed overlay apps.
+Build them with the repository helper (Docker required):
+
+```sh
+./compile-app.sh spectrum sstv aprs
+```
+
+The apps are written to `build/Apps/`. Install each over the radio's USB serial
+connection (replace `COMx` with the radio's port):
+
+```sh
+python App/apps/install_app.py COMx build/Apps/Spectrum.app --verify
+python App/apps/install_app.py COMx build/Apps/SSTV.app --verify
+python App/apps/install_app.py COMx build/Apps/APRS.app --verify
+```
+
+The installer requires Python's `pyserial` package. Open Spectrum with `F` +
+`5`; launch SSTV and APRS from the radio's Apps menu. Set the APRS callsign
+and profile in the APRS app, and verify the displayed position before
+transmitting. The resident APRS receiver can continue logging while its app is
+closed when `AprsRx` is enabled. Check local rules before transmitting.
+
+## Flash the firmware
+
+1. Confirm the image is for a UV-K1 or UV-K5 V3.
+2. Back up the radio's calibration data before flashing.
+3. Put the radio in DFU/flash mode and flash
+   `build/CECHWN/f4hwn.cechwn.bin` with [UV Studio](https://armel.github.io/uvstudio/).
+4. Do not disconnect power or the programming cable while flashing.
+
+Use the firmware at your own risk, and check local regulations before
+transmitting. Incorrect firmware or an interrupted flash can make the radio
+unusable.

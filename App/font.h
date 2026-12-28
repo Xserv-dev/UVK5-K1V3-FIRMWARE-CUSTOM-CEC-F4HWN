@@ -50,7 +50,8 @@ void FONT_DrawBigGlyph(uint8_t glyph, uint8_t *top, uint8_t *bottom);
     #define FONT_VARIANT_MINECRAFT   (FONT_BIG_DIGITS_COUNT * FONT_TEXT_VARIANT_COUNT)
     #define FONT_VARIANT_FONT14      (FONT_VARIANT_MINECRAFT + 1u)
     #define FONT_VARIANT_COUNT       (FONT_VARIANT_FONT14 + 1u)
-    #define FONT_VARIANT_DEFAULT     FONT_BIG_DIGITS_DEFAULT
+    #define FONT_VARIANT_FIRST       (FONT_VARIANT_MINECRAFT - 1u)
+    #define FONT_VARIANT_DEFAULT     FONT_VARIANT_FIRST
     #define FONT14_BIG_WIDTH         8u
 
     void FONT_DrawBigGlyphWithVariant(uint8_t variant, uint8_t glyph,

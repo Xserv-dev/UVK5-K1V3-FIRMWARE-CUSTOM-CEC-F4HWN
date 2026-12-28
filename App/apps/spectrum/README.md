@@ -39,6 +39,6 @@ Build and install (performed by Armel):
 python3 App/apps/install_app.py /dev/cu.usbmodemXXXX build/Apps/Spectrum.app --verify
 ```
 
-The installer takes any free slot of the app pool. The Fusion preset deliberately
-has `ENABLE_SPECTRUM=false`: Spectrum must therefore be installed for its
-shortcut keys to work.
+The installer takes any free slot of the app pool. The Fusion and CECHWN presets
+use `ENABLE_SPECTRUM=false`, so Spectrum must be installed for its shortcut
+keys to work. On CECHWN, `F + 5` launches this overlay app.
